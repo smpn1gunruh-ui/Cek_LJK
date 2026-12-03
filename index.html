@@ -564,19 +564,27 @@ function doPost(e) {
   }
 }
 
+function outputGetResponse(data, e) {
+  const callback = e && e.parameter && e.parameter.callback;
+  if (callback && /^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback)) {
+    return ContentService.createTextOutput(callback + '(' + JSON.stringify(data) + ');')
+      .setMimeType(ContentService.MimeType.JAVASCRIPT);
+  }
+  return ContentService.createTextOutput(JSON.stringify(data))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
 function doGet(e) {
   try {
     const action = (e && e.parameter && e.parameter.action) || 'list';
     if (action === 'ping') {
-      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', message: 'Koneksi Google Sheets aktif!' }))
-        .setMimeType(ContentService.MimeType.JSON);
+      return outputGetResponse({ status: 'ok', message: 'Koneksi Google Sheets aktif!' }, e);
     }
 
     const sheet = getOrCreateSheet();
     const lastRow = sheet.getLastRow();
     if (lastRow &lt;= 1) {
-      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', records: [] }))
-        .setMimeType(ContentService.MimeType.JSON);
+      return outputGetResponse({ status: 'ok', records: [] }, e);
     }
 
     const values = sheet.getRange(2, 1, lastRow - 1, 60).getValues();
@@ -614,11 +622,9 @@ function doGet(e) {
       };
     });
 
-    return ContentService.createTextOutput(JSON.stringify({ status: 'ok', records: records }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return outputGetResponse({ status: 'ok', records: records }, e);
   } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
-      .setMimeType(ContentService.MimeType.JSON);
+    return outputGetResponse({ status: 'error', message: err.toString() }, e);
   }
 }</textarea>
         </div>
@@ -1084,32 +1090,97 @@ function doGet(e) {
       }
     }
 
-    async function sendRecordsToAppsScript(recordsArray) {
-      if (!gsheetWebhookUrl) {
-        throw new Error('URL Google Apps Script belum dipasang.');
-      }
+    // Google Apps Script mengalihkan ContentService ke googleusercontent.
+    // Karena fetch langsung terkena CORS, tes GET menggunakan JSONP melalui elemen script.
+    function requestAppsScriptJSONP(params = {}) {
+      return new Promise((resolve, reject) => {
+        if (!gsheetWebhookUrl) {
+          reject(new Error('URL Google Apps Script belum dipasang.'));
+          return;
+        }
 
-      const response = await fetch(gsheetWebhookUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({
-          action: 'append',
-          records: recordsArray
-        })
+        let url;
+        try {
+          url = new URL(gsheetWebhookUrl);
+        } catch (err) {
+          reject(new Error('Format URL tidak valid. Salin URL Web App dari Deploy > Manage deployments yang berakhiran /exec.'));
+          return;
+        }
+
+        if (url.protocol !== 'https:' || url.hostname !== 'script.google.com' || !/^\/macros\/s\/[^/]+\/exec\/?$/.test(url.pathname)) {
+          reject(new Error('URL bukan URL Web App Google Apps Script yang valid. Gunakan https://script.google.com/macros/s/ID_DEPLOYMENT/exec.'));
+          return;
+        }
+
+        const callbackName = '__ljkGSheetCallback_' + Date.now() + '_' + Math.random().toString(36).slice(2);
+        const script = document.createElement('script');
+        script.async = true;
+        script.charset = 'UTF-8';
+        Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
+        url.searchParams.set('callback', callbackName);
+        // Mencegah cache browser/proxy memberikan respons deployment versi lama.
+        url.searchParams.set('_ljk_ts', String(Date.now()));
+
+        let settled = false;
+        const cleanup = () => {
+          settled = true;
+          try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+          script.onload = null;
+          script.onerror = null;
+          if (script.parentNode) script.parentNode.removeChild(script);
+          clearTimeout(timer);
+        };
+        const fail = message => {
+          if (settled) return;
+          cleanup();
+          reject(new Error(message));
+        };
+        const timer = setTimeout(() => {
+          fail('Waktu tes koneksi habis. Periksa internet, URL /exec, dan izin deployment Apps Script (Who has access: Anyone).');
+        }, 20000);
+
+        window[callbackName] = data => {
+          if (!data || typeof data !== 'object') {
+            fail('Apps Script memberi respons yang tidak dikenali. Periksa fungsi doGet() dan format respons JSONP.');
+            return;
+          }
+          if (settled) return;
+          cleanup();
+          resolve(data);
+        };
+
+        script.onerror = () => {
+          fail('Browser tidak dapat memuat Web App Google. Pastikan URL deployment benar dan berakhiran /exec, akses deployment disetel Anyone, versi terbaru sudah di-deploy, serta jaringan tidak memblokir script.google.com.');
+        };
+
+        script.onload = () => {
+          // Jika file termuat tetapi callback tidak dipanggil, umumnya deployment masih
+          // menjalankan doGet lama yang mengembalikan JSON biasa, bukan JSONP.
+          if (!settled) {
+            fail('Web App termuat, tetapi tidak mengirim respons JSONP. Perbarui doGet() dengan outputGetResponse(data, e), lalu Deploy > Manage deployments > Edit > New version.');
+          }
+        };
+
+        script.src = url.toString();
+        document.head.appendChild(script);
       });
+    }
 
-      const text = await response.text();
-      let data;
+    async function sendRecordsToAppsScript(recordsArray) {
+      if (!gsheetWebhookUrl) throw new Error('URL Google Apps Script belum dipasang.');
       try {
-        data = JSON.parse(text);
-      } catch (_) {
-        throw new Error('Respons tidak valid dari Apps Script. Pastikan akses deployment diatur ke "Siapa saja (Anyone)".');
+        await fetch(gsheetWebhookUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'append', records: recordsArray })
+        });
+        // Mode no-cors menghasilkan respons opaque; browser tidak mengizinkan isi respons dibaca.
+        return { status: 'ok', delivery: 'sent_unverified', saved: recordsArray.length };
+      } catch (err) {
+        throw new Error('Pengiriman gagal dimulai: ' + (err.message || err));
       }
-
-      if (data.status !== 'ok') {
-        throw new Error(data.message || 'Apps Script mengembalikan error.');
-      }
-      return data;
     }
 
     async function testGSheetConnection() {
@@ -1131,10 +1202,9 @@ function doGet(e) {
       btn.textContent = 'Menguji...';
 
       try {
-        const res = await fetch(`${gsheetWebhookUrl}?action=ping`);
-        const json = await res.json();
+        const json = await requestAppsScriptJSONP({ action: 'ping' });
         if (json.status === 'ok') {
-          showToast('Berhasil terhubung ke Google Sheets! Siap menyimpan nilai siswa.', 'success');
+          showToast('Google Apps Script merespons dengan baik. Koneksi baca berhasil.', 'success');
         } else {
           throw new Error(json.message || 'Gagal verifikasi koneksi.');
         }
@@ -1160,17 +1230,17 @@ function doGet(e) {
       btnText.textContent = 'Mengirim ke Google Sheets...';
 
       try {
-        await sendRecordsToAppsScript([record]);
+        const delivery = await sendRecordsToAppsScript([record]);
         const idx = classRecap.findIndex(r => r.uid === record.uid);
         if (idx !== -1) {
-          classRecap[idx].syncedToGSheet = true;
+          classRecap[idx].syncedToGSheet = delivery.delivery !== 'sent_unverified';
           localStorage.setItem('ljk_class_recap', JSON.stringify(classRecap));
         }
         updateGSheetStatusUI();
         if (!document.getElementById('view-rekap').classList.contains('hidden')) {
           renderRecapTable();
         }
-        showToast(`✓ Nilai ${record.name} (${record.totalScore} poin) berhasil masuk ke Google Sheets!`, 'success');
+        showToast(`Permintaan pengiriman ${record.name} sudah dikirim. Karena pembatasan browser, hasil tulis perlu dicek di Google Sheets.`, 'success');
       } catch (err) {
         updateGSheetStatusUI();
         showToast(`Disimpan di HP (antre offline), gagal kirim ke GSheets: ${err.message}`, 'warning');
@@ -1197,12 +1267,14 @@ function doGet(e) {
 
       try {
         showToast(`Mengirim ${targetList.length} data siswa ke Google Sheets...`, 'info');
-        await sendRecordsToAppsScript(targetList);
-        classRecap = classRecap.map(r => ({ ...r, syncedToGSheet: true }));
-        localStorage.setItem('ljk_class_recap', JSON.stringify(classRecap));
+        const delivery = await sendRecordsToAppsScript(targetList);
+        if (delivery.delivery !== 'sent_unverified') {
+          classRecap = classRecap.map(r => ({ ...r, syncedToGSheet: true }));
+          localStorage.setItem('ljk_class_recap', JSON.stringify(classRecap));
+        }
         updateGSheetStatusUI();
         renderRecapTable();
-        showToast(`✓ ${targetList.length} data siswa berhasil terkirim ke Google Sheets!`, 'success');
+        showToast(`${targetList.length} permintaan pengiriman sudah dikirim. Periksa Google Sheets untuk memastikan seluruh baris masuk.`, 'success');
       } catch (err) {
         showToast(`Gagal mengirim ke Google Sheets: ${err.message}`, 'error');
       }
@@ -1220,8 +1292,7 @@ function doGet(e) {
       btn.textContent = 'Menarik data...';
 
       try {
-        const res = await fetch(`${gsheetWebhookUrl}?action=list`);
-        const json = await res.json();
+        const json = await requestAppsScriptJSONP({ action: 'list' });
         if (json.status !== 'ok' || !Array.isArray(json.records)) {
           throw new Error(json.message || 'Format data tidak sesuai.');
         }
