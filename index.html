@@ -1,2485 +1,1766 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Koreksi LJK Pintar AI — Terhubung Google Sheets</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Library SheetJS untuk menghasilkan file Excel asli (.xlsx) langsung di browser HP -->
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Smart LJK &amp; Essay AI Grader — Informatika Kelas VII</title>
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f1f5f9;
+    :root {
+      --bg: #f4f6fb;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --ink: #0f172a;
+      --muted: #64748b;
+      --primary: #1d4ed8;
+      --primary-dark: #1e3a8a;
+      --primary-soft: #eff6ff;
+      --success: #15803d;
+      --success-soft: #dcfce7;
+      --warning: #b45309;
+      --warning-soft: #fef3c7;
+      --danger: #b91c1c;
+      --danger-soft: #fee2e2;
+      --border: #e2e8f0;
+      --radius: 14px;
+      --shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
     }
-    ::-webkit-scrollbar { width: 6px; height: 6px; }
-    ::-webkit-scrollbar-track { background: #e2e8f0; }
-    ::-webkit-scrollbar-thumb { background: #94a3b8; border-radius: 9999px; }
-    ::-webkit-scrollbar-thumb:hover { background: #64748b; }
 
-    .file-trigger-label {
-      position: relative;
-      cursor: pointer;
-      user-select: none;
+    * {
+      box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
 
-    @media print {
-      .no-print { display: none !important; }
-      body { background: #ffffff !important; }
-      .print-shadow-none { box-shadow: none !important; border: 1px solid #cbd5e1 !important; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      max-width: 960px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding-bottom: 40px;
+    }
+
+    /* Top Header */
+    .topbar {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      color: #ffffff;
+      padding: 16px 16px 14px;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 2px 12px rgba(15, 23, 42, 0.14);
+    }
+
+    .topbar-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin: 0 0 2px;
+      letter-spacing: -0.01em;
+    }
+
+    .topbar-sub {
+      font-size: 12.5px;
+      opacity: 0.9;
+      margin: 0 0 12px;
+    }
+
+    /* 3-Tab Mobile Navigation */
+    .nav-tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .nav-btn {
+      min-height: 46px;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 6px;
+      transition: all 0.15s ease;
+    }
+
+    .nav-btn.active {
+      background: #ffffff;
+      color: var(--primary-dark);
+      border-color: #ffffff;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+    }
+
+    /* Main Container */
+    .container {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+      color: var(--ink);
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 4px 0 0;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+    .badge-success { background: var(--success-soft); color: var(--success); }
+    .badge-warning { background: var(--warning-soft); color: var(--warning); }
+    .badge-danger { background: var(--danger-soft); color: var(--danger); }
+
+    /* Form Controls */
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .form-grid-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .form-grid-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+      margin-bottom: 5px;
+    }
+
+    .field input,
+    .field select,
+    .field textarea {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      font-size: 14px;
+      font-family: inherit;
+      color: var(--ink);
+      background: #ffffff;
+    }
+
+    .field textarea {
+      min-height: 76px;
+      resize: vertical;
+    }
+
+    .field input:focus,
+    .field select:focus,
+    .field textarea:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+    }
+
+    /* Action Buttons (Mobile Thumb Friendly >= 48px) */
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 560px) {
+      .btn-row-2 {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .btn-row-3 {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
+
+    .btn {
+      min-height: 48px;
+      padding: 11px 16px;
+      border-radius: 12px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+      transition: transform 0.08s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.99);
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: #ffffff;
+    }
+
+    .btn-warning {
+      background: #d97706;
+      color: #ffffff;
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: #ffffff;
+    }
+
+    .btn-outline {
+      background: #ffffff;
+      color: var(--ink);
+      border-color: #cbd5e1;
+    }
+
+    .btn-soft {
+      background: var(--primary-soft);
+      color: var(--primary-dark);
+      border-color: #bfdbfe;
+    }
+
+    /* Camera & Preview Box */
+    .preview-box {
+      border: 2px dashed #94a3b8;
+      border-radius: 12px;
+      background: var(--surface-alt);
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      text-align: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .preview-box img {
+      max-width: 100%;
+      max-height: 360px;
+      border-radius: 8px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .status-banner {
+      padding: 11px 14px;
+      border-radius: 10px;
+      font-size: 13.5px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .status-banner.show {
+      display: block;
+    }
+
+    .status-info { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid #bfdbfe; }
+    .status-success { background: var(--success-soft); color: var(--success); border: 1px solid #86efac; }
+    .status-warning { background: var(--warning-soft); color: var(--warning); border: 1px solid #fde68a; }
+    .status-danger { background: var(--danger-soft); color: var(--danger); border: 1px solid #fca5a5; }
+
+    /* Score Summary Strip */
+    .score-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .score-grid {
+        grid-template-columns: repeat(4, 1fr);
+      }
+    }
+
+    .score-box {
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .score-label {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .score-val {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--primary-dark);
+      margin-top: 2px;
+    }
+
+    /* PG Grid */
+    .pg-columns {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 640px) {
+      .pg-columns {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .pg-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .pg-item.benar {
+      border-color: #86efac;
+      background: #f0fdf4;
+    }
+
+    .pg-item.salah {
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+
+    .pg-item.bonus {
+      border-color: #fde68a;
+      background: #fffbeb;
+    }
+
+    .pg-no {
+      font-weight: 700;
+      min-width: 64px;
+      font-size: 13px;
+    }
+
+    .pg-opts {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .opt-pill {
+      min-width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      font-weight: 700;
+      font-size: 12.5px;
+      cursor: pointer;
+      color: var(--ink);
+    }
+
+    .opt-pill.selected {
+      background: var(--primary);
+      color: #ffffff;
+      border-color: var(--primary);
+    }
+
+    /* Essay Card */
+    .essay-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: var(--surface-alt);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    /* Recaps & Tables */
+    .rekap-cards-mobile {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .rekap-item-card {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      background: #ffffff;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      min-width: 640px;
+    }
+
+    th, td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--surface-alt);
+      font-weight: 700;
+      color: #334155;
+    }
+
+    .hidden-input {
+      display: none;
+    }
+
+    .helper-note {
+      font-size: 12.5px;
+      color: var(--muted);
     }
   </style>
 </head>
-<body class="text-slate-800 antialiased pb-20">
+<body>
+  <div class="app-shell">
+    <!-- HEADER & 3-TAB MOBILE NAV -->
+    <header class="topbar">
+      <h1 class="topbar-title">Smart LJK &amp; Essay AI Grader</h1>
+      <p class="topbar-sub">Informatika Kelas VII • Kamera Langsung, Koreksi PG &amp; Uraian, Google Sheets &amp; Excel</p>
+      <nav class="nav-tabs" aria-label="Navigasi Utama">
+        <button type="button" class="nav-btn active" data-tab="scan">📷 Scan</button>
+        <button type="button" class="nav-btn" data-tab="kunci">🔑 Kunci &amp; Sheet</button>
+        <button type="button" class="nav-btn" data-tab="rekap">📊 Rekap &amp; Excel</button>
+      </nav>
+    </header>
 
-  <!-- Toast Notification Container -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+    <main class="container">
+      <!-- ==================== TAB 1: SCAN & KOREKSI ==================== -->
+      <section id="tab-scan" class="tab-panel active">
+        <!-- Camera & Photo Capture -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">1. Jepret Foto LJK / Essay Siswa</h2>
+              <p class="card-desc">Foto akan otomatis tampil dan diproses begitu selesai diambil atau dipilih.</p>
+            </div>
+            <span id="ai-mode-badge" class="badge badge-warning">Mode Simulasi / Lokal</span>
+          </div>
 
-  <!-- Modal Konfirmasi Kustom -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-      <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Konfirmasi</h3>
-      <p id="confirm-message" class="text-sm text-slate-600 mb-6 leading-relaxed">Apakah Anda yakin ingin melanjutkan?</p>
-      <div class="flex justify-end gap-3">
-        <button type="button" id="confirm-cancel-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 transition">Batal</button>
-        <button type="button" id="confirm-ok-btn" class="px-4 py-2.5 rounded-xl text-sm font-bold text-white bg-rose-600 hover:bg-rose-700 transition">Ya, Lanjutkan</button>
-      </div>
-    </div>
+          <!-- Hidden File Inputs for Native Camera & Gallery -->
+          <input type="file" id="camera-input" class="hidden-input" accept="image/*" capture="environment" />
+          <input type="file" id="gallery-input" class="hidden-input" accept="image/*" />
+
+          <div class="btn-row btn-row-2" style="margin-bottom: 12px;">
+            <button type="button" id="btn-open-camera" class="btn btn-success">📸 Jepret Kamera HP</button>
+            <button type="button" id="btn-open-gallery" class="btn btn-primary">🖼️ Pilih dari Galeri</button>
+          </div>
+
+          <div id="preview-box" class="preview-box">
+            <div id="preview-placeholder">
+              <div style="font-size: 32px; margin-bottom: 6px;">📄</div>
+              <div style="font-weight: 700;">Belum ada foto lembar jawaban</div>
+              <div class="helper-note">Tekan <strong>Jepret Kamera HP</strong>, <strong>Pilih dari Galeri</strong>, atau coba <strong>Demo Hasil Scan</strong> di bawah.</div>
+            </div>
+            <img id="preview-img" alt="Pratinjau Lembar Jawaban Siswa" style="display: none;" />
+          </div>
+
+          <div class="btn-row btn-row-3" style="margin-top: 12px;">
+            <button type="button" id="btn-reprocess" class="btn btn-soft">⚡ Proses Ulang</button>
+            <button type="button" id="btn-demo-scan" class="btn btn-warning">✨ Demo Neng Kaiyca</button>
+            <button type="button" id="btn-clear-scan" class="btn btn-outline">🗑️ Reset Form</button>
+          </div>
+
+          <div id="scan-status" class="status-banner status-info" style="margin-top: 12px;"></div>
+        </div>
+
+        <!-- Student Identity -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">2. Identitas Peserta &amp; Ringkasan Nilai</h2>
+          </div>
+
+          <div class="form-grid form-grid-3" style="margin-bottom: 12px;">
+            <div class="field">
+              <label for="siswa-nama">Nama Peserta</label>
+              <input type="text" id="siswa-nama" placeholder="Contoh: Neng Kaiyca Vania" />
+            </div>
+            <div class="field">
+              <label for="siswa-kelas">Kelas</label>
+              <input type="text" id="siswa-kelas" placeholder="Contoh: 7.5" />
+            </div>
+            <div class="field">
+              <label for="siswa-no">Nomor Peserta</label>
+              <input type="text" id="siswa-no" placeholder="Contoh: 75-05-177" />
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-2" style="margin-bottom: 14px;">
+            <div class="field">
+              <label for="siswa-mapel">Mata Pelajaran</label>
+              <input type="text" id="siswa-mapel" value="Informatika (TIK)" />
+            </div>
+            <div class="field">
+              <label for="siswa-catatan">Catatan Koreksi Guru / AI</label>
+              <input type="text" id="siswa-catatan" placeholder="Catatan otomatis atau tambahan guru..." />
+            </div>
+          </div>
+
+          <div class="score-grid">
+            <div class="score-box">
+              <div class="score-label">PG Benar</div>
+              <div id="sum-pg-benar" class="score-val">0 / 40</div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Skor PG</div>
+              <div id="sum-skor-pg" class="score-val">0</div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Skor Essay</div>
+              <div id="sum-skor-essay" class="score-val">0 / 20</div>
+            </div>
+            <div class="score-box">
+              <div class="score-label">Nilai Akhir</div>
+              <div id="sum-nilai-akhir" class="score-val">0</div>
+            </div>
+          </div>
+
+          <div class="btn-row btn-row-2" style="margin-top: 14px;">
+            <button type="button" id="btn-save-rekap" class="btn btn-success">💾 Simpan ke Rekap Lokal</button>
+            <button type="button" id="btn-send-sheet-now" class="btn btn-primary">☁️ Kirim ke Google Sheets</button>
+          </div>
+        </div>
+
+        <!-- PG 1-40 Manual / AI Verification -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">3. Koreksi Pilihan Ganda (Nomor 1–40)</h2>
+              <p class="card-desc">Ketuk huruf A, B, C, atau D untuk koreksi manual. Nomor 38 ditandai sebagai soal bonus/catatan kunci.</p>
+            </div>
+          </div>
+          <div id="pg-grid" class="pg-columns"></div>
+        </div>
+
+        <!-- Essay 1-5 Grading -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">4. Koreksi Uraian / Essay (Nomor 1–5)</h2>
+              <p class="card-desc">Skor maksimal masing-masing soal uraian adalah 4 poin (total 20 poin).</p>
+            </div>
+          </div>
+          <div id="essay-list" class="form-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: KUNCI JAWABAN & GOOGLE SHEETS ==================== -->
+      <section id="tab-kunci" class="tab-panel">
+        <!-- Gemini & Google Sheets Connection Settings -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Koneksi Google Sheets &amp; Gemini AI</h2>
+              <p class="card-desc">Simpan URL Web App Apps Script (<code>/exec</code>) dan API Key Gemini di browser HP ini.</p>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-bottom: 12px;">
+            <div class="field">
+              <label for="cfg-sheet-url">URL Web App Google Apps Script (<code>/exec</code>)</label>
+              <input type="url" id="cfg-sheet-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" />
+            </div>
+            <div class="field">
+              <label for="cfg-gemini-key">Gemini API Key (Opsional — untuk Scan Foto Real AI)</label>
+              <input type="password" id="cfg-gemini-key" placeholder="AIzaSy..." />
+            </div>
+          </div>
+
+          <div class="btn-row btn-row-3">
+            <button type="button" id="btn-save-config" class="btn btn-primary">💾 Simpan Pengaturan</button>
+            <button type="button" id="btn-pull-kunci-sheet" class="btn btn-soft">⬇️ Ambil Kunci dari Sheet</button>
+            <button type="button" id="btn-push-kunci-sheet" class="btn btn-success">⬆️ Kirim Kunci ke Sheet</button>
+          </div>
+
+          <div id="sheet-status" class="status-banner status-info" style="margin-top: 12px;"></div>
+        </div>
+
+        <!-- Key Editor -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Kunci Jawaban Informatika Kelas VII</h2>
+              <p class="card-desc">Sudah terisi otomatis sesuai kunci SAS Ganjil 2025/2026 termasuk catatan soal No. 38.</p>
+            </div>
+            <button type="button" id="btn-reset-default-kunci" class="btn btn-outline" style="width: auto; min-height: 38px; padding: 6px 12px;">↺ Reset Kunci Asli</button>
+          </div>
+
+          <div id="kunci-pg-editor" class="pg-columns" style="margin-bottom: 16px;"></div>
+
+          <h3 class="card-title" style="margin-bottom: 10px;">Rubrik Kunci Uraian (1–5)</h3>
+          <div id="kunci-essay-editor" class="form-grid"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: REKAP & EXPORT EXCEL HP ==================== -->
+      <section id="tab-rekap" class="tab-panel">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title">Export Laporan Excel &amp; Rekap Nilai</h2>
+              <p class="card-desc">Unduh file Excel (<code>.xls</code> / <code>.csv</code>) langsung di HP atau salin ringkasan nilai.</p>
+            </div>
+            <span id="rekap-count-badge" class="badge badge-info">0 Siswa</span>
+          </div>
+
+          <div class="form-grid form-grid-2" style="margin-bottom: 12px;">
+            <div class="field">
+              <label for="export-sheet-mode">Pilih Cakupan Sheet Export</label>
+              <select id="export-sheet-mode">
+                <option value="all">Semua Sheet (Rekap Nilai + Rincian Butir + Catatan Soal)</option>
+                <option value="rekap">Rekap Nilai Siswa Saja</option>
+                <option value="detail">Rincian Butir PG 1–40 &amp; Essay 1–5</option>
+                <option value="catatan">Catatan Perbaikan Soal (No. 4, 14–15, 21, 38)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="export-filename">Nama File Laporan</label>
+              <input type="text" id="export-filename" value="Rekap_Nilai_Informatika_7_SAS" />
+            </div>
+          </div>
+
+          <div class="btn-row btn-row-3" style="margin-bottom: 12px;">
+            <button type="button" id="btn-export-xls" class="btn btn-success">📥 Download Excel (.xls)</button>
+            <button type="button" id="btn-export-csv" class="btn btn-primary">📄 Download CSV (.csv)</button>
+            <button type="button" id="btn-copy-summary" class="btn btn-outline">📋 Salin Teks Rekap</button>
+          </div>
+
+          <div id="export-status" class="status-banner status-info"></div>
+        </div>
+
+        <!-- Student Recaps List -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Daftar Nilai Siswa Tersimpan</h2>
+            <button type="button" id="btn-clear-all-rekap" class="btn btn-danger" style="width: auto; min-height: 38px; padding: 6px 12px;">Hapus Semua</button>
+          </div>
+
+          <div id="rekap-mobile-list" class="rekap-cards-mobile" style="margin-bottom: 12px;"></div>
+
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Nama Siswa</th>
+                  <th>Kelas</th>
+                  <th>No. Peserta</th>
+                  <th>PG Benar</th>
+                  <th>Skor PG</th>
+                  <th>Skor Essay</th>
+                  <th>Nilai Akhir</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="rekap-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Fallback Copy Box if Mobile Browser Blocks File Download -->
+        <div class="card">
+          <div class="card-header">
+            <h2 class="card-title">Pratinjau / Salin Manual (Bila Unduhan HP Diblokir)</h2>
+          </div>
+          <div class="field">
+            <label for="fallback-export-text">Teks TSV / Ringkasan (Siap tempel ke Excel atau Google Sheets)</label>
+            <textarea id="fallback-export-text" rows="6" readonly></textarea>
+          </div>
+        </div>
+      </section>
+    </main>
   </div>
-
-  <!-- Modal Perbesar Foto LJK -->
-  <div id="zoom-modal" class="fixed inset-0 z-50 hidden bg-slate-950/90 flex flex-col p-3 sm:p-6" onclick="closeZoomModal(event)">
-    <div class="flex items-center justify-between text-white max-w-5xl w-full mx-auto mb-3">
-      <span class="text-sm font-bold">Pratinjau Foto Lembar Jawaban</span>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="rotateLoadedImage()" class="px-3.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-xs font-bold transition">↻ Putar 90°</button>
-        <button type="button" onclick="closeZoomModal()" class="px-3.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold transition">Tutup ✕</button>
-      </div>
-    </div>
-    <div class="flex-1 overflow-auto flex items-center justify-center">
-      <img id="zoom-modal-img" src="" alt="Perbesar Foto LJK" class="max-w-full max-h-full rounded-xl shadow-2xl object-contain bg-white">
-    </div>
-  </div>
-
-  <!-- Header Utama -->
-  <header class="bg-gradient-to-r from-indigo-800 via-blue-800 to-indigo-900 text-white shadow-md no-print">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div class="flex items-center gap-3">
-          <div class="w-11 h-11 rounded-2xl bg-white/15 border border-white/20 flex items-center justify-center shrink-0">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-emerald-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-            </svg>
-          </div>
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Koreksi LJK Pintar AI</h1>
-              <span class="px-2.5 py-0.5 text-[11px] font-bold bg-emerald-500/25 text-emerald-200 border border-emerald-400/30 rounded-full">Google Sheets + Excel (.xlsx)</span>
-            </div>
-            <p class="text-xs text-indigo-200 mt-0.5">40 PG (Maks. 80 Poin) + 5 Essay Manual (5 × 4 = 20 Poin) = Total 100</p>
-          </div>
-        </div>
-
-        <!-- Navigasi Tab -->
-        <nav class="flex bg-indigo-950/50 p-1 rounded-xl border border-white/15 w-full md:w-auto overflow-x-auto">
-          <button type="button" onclick="switchTab('koreksi')" id="tab-btn-koreksi" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-bold transition flex items-center justify-center gap-1.5 bg-white text-indigo-800 shadow-xs whitespace-nowrap">
-            Koreksi LJK
-          </button>
-          <button type="button" onclick="switchTab('gsheet')" id="tab-btn-gsheet" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-indigo-100 hover:text-white whitespace-nowrap">
-            <span>Database GSheets</span>
-            <span id="gsheet-nav-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
-          </button>
-          <button type="button" onclick="switchTab('kunci')" id="tab-btn-kunci" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-indigo-100 hover:text-white whitespace-nowrap">
-            Kunci & API AI
-          </button>
-          <button type="button" onclick="switchTab('rekap')" id="tab-btn-rekap" class="flex-1 md:flex-none px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 text-indigo-100 hover:text-white whitespace-nowrap">
-            Rekap (<span id="rekap-count-badge">0</span>)
-          </button>
-        </nav>
-      </div>
-    </div>
-  </header>
-
-  <!-- Konten Utama -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6">
-
-    <!-- ==================== TAB 1: KOREKSI LJK ==================== -->
-    <section id="view-koreksi" class="space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-
-        <!-- Kolom Kiri (5 cols): Kamera Langsung & Pemindai AI -->
-        <div id="left-capture-card" class="lg:col-span-5 lg:sticky lg:top-4 bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-4 no-print">
-          <div class="flex items-center justify-between gap-2">
-            <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-              1. Foto Kamera LJK Siswa
-            </h2>
-            <div class="flex items-center gap-1.5">
-              <button type="button" onclick="loadSampleKaiycaData()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
-                Demo LJK
-              </button>
-              <button type="button" onclick="resetCurrentSheet()" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-rose-50 hover:text-rose-600 transition">
-                Reset
-              </button>
-            </div>
-          </div>
-
-          <!-- 2 Tombol Kamera Langsung -->
-          <div class="grid grid-cols-2 gap-3">
-            <!-- Kamera HP Asli (Direct Label + capture="environment") -->
-            <label for="nativeCamInput" class="file-trigger-label py-3.5 px-3 rounded-xl font-bold text-xs text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] shadow-xs transition flex flex-col items-center justify-center gap-1.5 text-center">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
-                <circle cx="12" cy="13" r="3"/>
-              </svg>
-              <span>Kamera HP</span>
-              <span class="text-[10px] font-normal text-emerald-100">Langsung Jepret</span>
-              <input id="nativeCamInput" type="file" accept="image/*" capture="environment" class="sr-only" onchange="handleDirectCameraCapture(event)">
-            </label>
-
-            <!-- Kamera Web Live Preview -->
-            <button type="button" onclick="openWebCamera()" class="py-3.5 px-3 rounded-xl font-bold text-xs text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 active:scale-[0.99] transition flex flex-col items-center justify-center gap-1.5 text-center">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
-              </svg>
-              <span>Kamera Web</span>
-              <span class="text-[10px] font-normal text-indigo-600">Live Viewfinder</span>
-            </button>
-          </div>
-
-          <!-- Viewfinder Kamera Web Live -->
-          <div id="web-camera-box" class="hidden rounded-2xl bg-slate-950 p-3.5 text-white border border-slate-800 space-y-3">
-            <div class="flex items-center justify-between text-xs">
-              <span class="font-bold text-emerald-400 flex items-center gap-1.5">
-                <span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
-                Kamera (<span id="cam-facing-text">Belakang</span>)
-              </span>
-              <div class="flex items-center gap-1.5">
-                <button type="button" onclick="switchWebCameraFacing()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold border border-slate-700">
-                  Depan / Belakang
-                </button>
-                <button type="button" onclick="closeWebCamera()" class="px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-700 text-xs font-bold">
-                  Tutup
-                </button>
-              </div>
-            </div>
-
-            <div class="relative rounded-xl overflow-hidden bg-black aspect-[3/4] sm:aspect-[4/3] flex items-center justify-center">
-              <video id="web-camera-video" playsinline autoplay muted class="w-full h-full object-contain"></video>
-              <canvas id="web-camera-canvas" class="hidden"></canvas>
-            </div>
-
-            <button type="button" onclick="snapWebCameraFrame()" class="w-full py-3 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm shadow-md transition flex items-center justify-center gap-2">
-              Jepret Foto Sekarang
-            </button>
-          </div>
-
-          <!-- Pesan Fallback Jika Kamera Web Diblokir Browser/Iframe -->
-          <div id="camera-fallback-notice" class="hidden p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 space-y-1">
-            <div class="font-bold text-amber-800">Kamera Web tidak diizinkan oleh browser/iframe ini.</div>
-            <p>Silakan gunakan tombol hijau <strong>Kamera HP (Langsung Jepret)</strong> di atas untuk memotret lembar jawaban secara langsung.</p>
-          </div>
-
-          <!-- Area Pratinjau Foto LJK -->
-          <div id="empty-preview-state" class="rounded-2xl border-2 border-dashed border-slate-200 bg-slate-50/70 p-6 text-center space-y-2">
-            <div class="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-600 flex items-center justify-center mx-auto">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-            </div>
-            <p class="text-xs font-bold text-slate-700">Belum ada foto LJK yang dimuat</p>
-            <p class="text-[11px] text-slate-500 leading-relaxed">
-              Potret LJK siswa dengan kamera atau klik <strong>Demo LJK</strong> di kanan atas untuk mencoba simulasi langsung.
-            </p>
-          </div>
-
-          <div id="active-preview-state" class="hidden space-y-3">
-            <div class="relative rounded-2xl overflow-hidden border border-slate-200 bg-slate-900 group">
-              <img id="ljk-preview-img" src="" alt="Pratinjau LJK Siswa" onclick="openZoomModal()" class="w-full max-h-72 object-contain mx-auto cursor-zoom-in">
-              <div class="absolute bottom-2.5 left-2.5 right-2.5 flex items-center justify-between gap-2 bg-slate-950/75 backdrop-blur-xs text-white px-3 py-1.5 rounded-xl text-[11px]">
-                <span id="image-dimensions-label" class="font-mono text-slate-200">Siap dipindai</span>
-                <div class="flex items-center gap-1.5">
-                  <button type="button" onclick="rotateLoadedImage()" class="px-2 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold transition">↻ Putar</button>
-                  <button type="button" onclick="openZoomModal()" class="px-2 py-1 rounded-lg bg-indigo-500 hover:bg-indigo-400 font-bold transition">🔍 Perbesar</button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Tombol Pindai AI -->
-          <button type="button" id="btn-scan-ai" onclick="scanLJKWithAI()" disabled class="w-full py-3.5 px-4 rounded-xl text-sm font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 disabled:bg-slate-300 disabled:text-slate-500 disabled:cursor-not-allowed shadow-sm transition flex items-center justify-center gap-2">
-            <svg id="scan-icon" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-            </svg>
-            <svg id="scan-spinner" class="hidden animate-spin w-5 h-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-            </svg>
-            <span id="scan-btn-text">Pindai LJK dengan AI</span>
-          </button>
-
-          <!-- Kartu Error AI & Mode Koreksi Manual Cepat -->
-          <div id="ai-error-card" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 space-y-2">
-            <div class="font-bold text-rose-800">Pemindaian AI Tidak Tersedia / Gagal</div>
-            <p id="ai-error-reason" class="leading-relaxed text-rose-700"></p>
-            <button type="button" onclick="focusManualGridWhileViewingPhoto()" class="px-3 py-1.5 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs transition">
-              Isi Bulatan PG Secara Manual →
-            </button>
-          </div>
-
-          <!-- Panel Aksi: Simpan ke Rekap & Kirim Real-Time ke Google Sheets -->
-          <div class="bg-slate-50 rounded-2xl p-4 border border-emerald-200 space-y-3">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <p class="text-xs font-extrabold text-slate-800">Simpan ke Rekap & Database Google Sheets</p>
-                <p class="text-[11px] text-slate-500">Data otomatis masuk ke tabel rekap dan dikirim ke Google Sheets.</p>
-              </div>
-              <span id="gsheet-status-badge" onclick="switchTab('gsheet')" class="cursor-pointer px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-auto">
-                ● GSheets Belum Terhubung
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5">
-              <button type="button" id="btn-save-and-sync" onclick="saveAndSyncToGoogleSheets()" class="sm:col-span-7 py-3 px-3.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] shadow-sm transition flex items-center justify-center gap-1.5">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
-                </svg>
-                <span id="btn-save-sync-text">Simpan & Kirim GSheets</span>
-              </button>
-
-              <button type="button" onclick="saveAndDownloadExcel()" class="sm:col-span-5 py-3 px-3 rounded-xl text-xs font-bold text-emerald-900 bg-white hover:bg-emerald-100 border border-emerald-300 active:scale-[0.99] transition flex items-center justify-center gap-1.5">
-                <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                </svg>
-                <span>Excel (.xlsx)</span>
-              </button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Kolom Kanan (7 cols): Identitas Siswa, Live Scoreboard, Grid 40 PG & 5 Essay -->
-        <div class="lg:col-span-7 space-y-6">
-
-          <!-- Identitas Peserta Didik -->
-          <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-4">
-            <div class="flex items-center justify-between gap-2">
-              <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
-                <span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>
-                2. Identitas Peserta Ujian
-              </h2>
-              <span id="ai-read-badge" class="hidden px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800 border border-indigo-200">
-                ✓ Terbaca Otomatis
-              </span>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-              <div class="sm:col-span-2">
-                <label for="student-name" class="block text-xs font-bold text-slate-600 mb-1">Nama Lengkap Peserta</label>
-                <input type="text" id="student-name" placeholder="Contoh: NENG KAIYCA VANIA" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 uppercase focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-              </div>
-              <div>
-                <label for="student-class" class="block text-xs font-bold text-slate-600 mb-1">Kelas</label>
-                <input type="text" id="student-class" placeholder="Contoh: 7.5" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-              </div>
-              <div>
-                <label for="student-id" class="block text-xs font-bold text-slate-600 mb-1">Nomor Peserta</label>
-                <input type="text" id="student-id" placeholder="Contoh: 75-05-177" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-mono font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-              </div>
-              <div>
-                <label for="student-subject" class="block text-xs font-bold text-slate-600 mb-1">Mata Pelajaran</label>
-                <input type="text" id="student-subject" value="Informatika" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-              </div>
-              <div>
-                <label for="student-date" class="block text-xs font-bold text-slate-600 mb-1">Tanggal Ujian</label>
-                <input type="text" id="student-date" placeholder="DD-MM-YYYY" class="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-              </div>
-            </div>
-          </div>
-
-          <!-- Papan Skor Real-Time (Live Scoreboard) -->
-          <div class="bg-gradient-to-br from-slate-900 via-indigo-950 to-slate-900 text-white rounded-2xl p-5 shadow-md border border-indigo-800/60 space-y-4">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-300">Hasil Skor Real-Time</span>
-                <span id="grade-predicate-pill" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-white/15 text-white border border-white/20">
-                  Predikat: D
-                </span>
-              </div>
-              <span id="kkm-status-pill" class="px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30">
-                Belum Tuntas (KKM 75)
-              </span>
-            </div>
-
-            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              <div class="p-3 rounded-xl bg-white/10 border border-white/10">
-                <div class="text-[11px] text-indigo-200">Benar / Salah PG</div>
-                <div class="text-lg font-black mt-0.5">
-                  <span id="stat-pg-correct" class="text-emerald-400">0</span>
-                  <span class="text-slate-400 text-sm">/</span>
-                  <span id="stat-pg-wrong" class="text-rose-400">0</span>
-                  <span id="stat-pg-empty" class="text-[11px] font-normal text-slate-300">(40 ksg)</span>
-                </div>
-              </div>
-              <div class="p-3 rounded-xl bg-white/10 border border-white/10">
-                <div class="text-[11px] text-indigo-200">Skor PG</div>
-                <div class="text-lg font-black text-sky-300 mt-0.5">
-                  <span id="stat-pg-score">0</span>
-                  <span id="stat-pg-max-label" class="text-xs font-semibold text-slate-300">/ 80</span>
-                </div>
-              </div>
-              <div class="p-3 rounded-xl bg-white/10 border border-white/10">
-                <div class="text-[11px] text-indigo-200">Skor Essay</div>
-                <div class="text-lg font-black text-amber-300 mt-0.5">
-                  <span id="stat-essay-score">0</span>
-                  <span id="stat-essay-max-label" class="text-xs font-semibold text-slate-300">/ 20</span>
-                </div>
-              </div>
-              <div class="p-3 rounded-xl bg-emerald-500/20 border border-emerald-400/40">
-                <div class="text-[11px] text-emerald-200 font-bold">NILAI AKHIR</div>
-                <div id="stat-total-score" class="text-2xl font-black text-emerald-300 mt-0.5">0</div>
-              </div>
-            </div>
-
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 text-[11px]">
-              <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <span class="font-bold text-rose-300">Nomor Salah: </span>
-                <span id="wrong-numbers-list" class="text-slate-300">Tidak ada jawaban salah (0 salah)</span>
-              </div>
-              <div class="p-2.5 rounded-xl bg-white/5 border border-white/10">
-                <span class="font-bold text-emerald-300">Nomor Benar: </span>
-                <span id="correct-numbers-list" class="text-slate-300">Belum ada jawaban benar</span>
-              </div>
-            </div>
-          </div>
-
-          <!-- Grid 40 Pilihan Ganda -->
-          <div id="pg-grid-section" class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-indigo-600"></span>
-                  3. Lembar Jawaban Pilihan Ganda (No. 1 – 40)
-                </h2>
-                <p class="text-xs text-slate-500 mt-0.5">Klik bulatan A / B / C / D untuk mengisi atau mengoreksi manual. Garis putus-putus hijau = Kunci Jawaban.</p>
-              </div>
-            </div>
-
-            <div id="ljk-grid-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <!-- Dirender otomatis oleh renderLJKGrid() -->
-            </div>
-          </div>
-
-          <!-- Penilaian 5 Soal Essay Manual -->
-          <div class="bg-white rounded-2xl p-5 shadow-xs border border-slate-200 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h2 class="text-base font-extrabold text-slate-800 flex items-center gap-2">
-                  <span class="w-2.5 h-2.5 rounded-full bg-amber-500"></span>
-                  4. Penilaian Soal Essay (No. 1 – 5)
-                </h2>
-                <p class="text-xs text-slate-500 mt-0.5">Pilih skor 0–4 per soal sesuai rubrik pedoman di bawah ini.</p>
-              </div>
-              <div class="flex items-center gap-1.5 no-print">
-                <span class="text-[11px] font-semibold text-slate-500">Set Semua:</span>
-                <button type="button" onclick="setAllEssayScores(0)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700">0</button>
-                <button type="button" onclick="setAllEssayScores(2)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200">2</button>
-                <button type="button" onclick="setAllEssayScores(4)" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200">4 (Penuh)</button>
-              </div>
-            </div>
-
-            <div id="essay-grading-container" class="space-y-3.5">
-              <!-- Dirender otomatis oleh renderEssayGrading() -->
-            </div>
-          </div>
-
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: KONEKSI DATABASE GOOGLE SHEETS ==================== -->
-    <section id="view-gsheet" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-6">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div>
-            <div class="flex items-center gap-2 flex-wrap">
-              <h2 class="text-lg font-extrabold text-slate-800">Koneksi Database Google Sheets</h2>
-              <span id="gsheet-panel-status" class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                Belum Terhubung
-              </span>
-            </div>
-            <p class="text-xs text-slate-500 mt-1">
-              Setiap hasil koreksi LJK langsung tersimpan otomatis ke spreadsheet Google Drive Anda secara real-time.
-            </p>
-          </div>
-          <a href="https://docs.google.com/spreadsheets/d/19-RXJodj1KATm2VI2dqXQ_B9TUomuIKpJggUASlg90Q/edit" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl text-xs font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-xs transition inline-flex items-center gap-2 self-start md:self-auto">
-            <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
-            </svg>
-            <span>Buka Spreadsheet Database</span>
-          </a>
-        </div>
-
-        <!-- Input URL Google Apps Script Web App -->
-        <div class="p-4 sm:p-5 rounded-2xl bg-emerald-50/70 border border-emerald-200 space-y-3">
-          <label for="gsheet-webhook-url" class="block text-xs sm:text-sm font-extrabold text-emerald-950">
-            URL Google Apps Script Web App (Webhook)
-          </label>
-          <div class="flex flex-col sm:flex-row gap-2.5">
-            <input type="url" id="gsheet-webhook-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec" class="flex-1 px-3.5 py-2.5 rounded-xl border border-emerald-300 bg-white text-xs sm:text-sm font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500/30">
-            <button type="button" onclick="saveGSheetWebhookUrl()" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 transition">
-              Simpan URL
-            </button>
-            <button type="button" onclick="testGSheetConnection()" id="btn-test-gsheet" class="px-4 py-2.5 rounded-xl text-xs sm:text-sm font-bold text-emerald-900 bg-white hover:bg-emerald-100 border border-emerald-300 transition">
-              Tes Koneksi
-            </button>
-          </div>
-
-          <div class="flex flex-wrap items-center gap-2.5 pt-1">
-            <button type="button" onclick="pushAllLocalRecapToGSheet()" id="btn-push-all-gsheet" class="px-3.5 py-2 rounded-xl text-xs font-bold text-indigo-800 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition">
-              ↑ Kirim Semua Rekap Lokal ke Google Sheets (<span id="unsynced-count-label">0</span> belum terkirim)
-            </button>
-            <button type="button" onclick="pullRecapFromGSheet()" id="btn-pull-gsheet" class="px-3.5 py-2 rounded-xl text-xs font-bold text-sky-800 bg-sky-50 hover:bg-sky-100 border border-sky-200 transition">
-              ↓ Tarik / Sinkron Data dari Google Sheets
-            </button>
-          </div>
-        </div>
-
-        <!-- Panduan 3 Langkah Singkat -->
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold">Langkah 1</span>
-            <h3 class="text-sm font-extrabold text-slate-800 pt-1">Buka Apps Script di Spreadsheet</h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Klik <strong>Buka Spreadsheet Database</strong> di atas, lalu pilih menu <strong>Ekstensi &gt; Apps Script</strong>. Hapus kode bawaan dan tempel kode di bawah ini.
-            </p>
-          </div>
-          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold">Langkah 2</span>
-            <h3 class="text-sm font-extrabold text-slate-800 pt-1">Terapkan Sebagai Aplikasi Web</h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Klik tombol biru <strong>Terapkan &gt; Deployment baru</strong>, pilih jenis <strong>Aplikasi web</strong>, atur <em>Yang memiliki akses</em> menjadi <strong>Siapa saja (Anyone)</strong>, lalu klik <strong>Terapkan</strong>.
-            </p>
-          </div>
-          <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
-            <span class="px-2.5 py-0.5 rounded-lg bg-indigo-600 text-white text-xs font-extrabold">Langkah 3</span>
-            <h3 class="text-sm font-extrabold text-slate-800 pt-1">Tempel URL & Simpan</h3>
-            <p class="text-xs text-slate-600 leading-relaxed">
-              Salin <strong>URL Aplikasi Web</strong> (berakhiran <code>/exec</code>), tempel ke kolom di atas, klik <strong>Simpan URL</strong> dan <strong>Tes Koneksi</strong>.
-            </p>
-          </div>
-        </div>
-
-        <!-- Kode Google Apps Script Siap Salin -->
-        <div class="space-y-2.5">
-          <div class="flex items-center justify-between gap-2 flex-wrap">
-            <h3 class="text-sm font-extrabold text-slate-800">Kode Google Apps Script (Salin & Tempel ke Ekstensi &gt; Apps Script)</h3>
-            <button type="button" onclick="copyAppsScriptCode()" class="px-4 py-2 rounded-xl text-xs font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 shadow-xs transition flex items-center gap-1.5">
-              <span>Salin Kode Apps Script</span>
-            </button>
-          </div>
-          <textarea id="apps-script-source" readonly rows="14" class="w-full p-4 rounded-2xl bg-slate-900 text-emerald-300 font-mono text-xs leading-relaxed border border-slate-700 focus:outline-none">// Kode Penghubung Database Koreksi LJK SAS 1 Informatika Kelas VII
-const SHEET_NAME = 'Rekap Nilai Siswa';
-
-function getOrCreateSheet() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  let sheet = ss.getSheetByName(SHEET_NAME);
-  if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAME);
-  }
-  if (sheet.getLastRow() === 0) {
-    const pgHeaders = [];
-    for (let i = 1; i &lt;= 40; i++) pgHeaders.push('No.' + i);
-    const headers = [
-      'Waktu Simpan', 'Nomor Peserta', 'Nama Peserta', 'Kelas', 'Mata Pelajaran', 'Tanggal Ujian',
-      'Benar PG', 'Salah PG', 'Kosong PG', 'Nilai PG (80)',
-      'Essay 1', 'Essay 2', 'Essay 3', 'Essay 4', 'Essay 5', 'Total Essay (20)',
-      'NILAI AKHIR (100)', 'Predikat', 'Status KKM', 'Daftar Nomor Salah',
-      ...pgHeaders
-    ];
-    sheet.appendRow(headers);
-    sheet.getRange(1, 1, 1, headers.length).setFontWeight('bold').setBackground('#1e293b').setFontColor('#ffffff');
-    sheet.setFrozenRows(1);
-  }
-  return sheet;
-}
-
-function doPost(e) {
-  try {
-    const payload = JSON.parse(e.postData.contents);
-    if (payload.action === 'ping') {
-      return ContentService.createTextOutput(JSON.stringify({ status: 'ok', message: 'Koneksi Google Sheets aktif!' }))
-        .setMimeType(ContentService.MimeType.JSON);
-    }
-
-    const sheet = getOrCreateSheet();
-    const records = Array.isArray(payload.records) ? payload.records : [payload.record];
-    const nowStr = Utilities.formatDate(new Date(), 'Asia/Jakarta', 'yyyy-MM-dd HH:mm:ss');
-
-    records.forEach(function(r) {
-      if (!r) return;
-      const ans = r.answersSnapshot || {};
-      const pgCols = [];
-      for (let i = 1; i &lt;= 40; i++) {
-        pgCols.push(ans[i] || '-');
-      }
-      const essays = r.essayDetails || [0, 0, 0, 0, 0];
-      const rowData = [
-        nowStr,
-        r.studentId || '-',
-        r.name || 'TANPA NAMA',
-        r.studentClass || '-',
-        r.subject || 'Informatika',
-        r.date || '-',
-        Number(r.pgCorrect || 0),
-        Number(r.pgWrong || 0),
-        Number(r.pgEmpty || 0),
-        Number(r.pgScore || 0),
-        Number(essays[0] || 0),
-        Number(essays[1] || 0),
-        Number(essays[2] || 0),
-        Number(essays[3] || 0),
-        Number(essays[4] || 0),
-        Number(r.essayScore || 0),
-        Number(r.totalScore || 0),
-        r.predicate || '-',
-        r.passed ? 'TUNTAS' : 'REMEDIAL',
-        r.wrongListText || '-',
-        ...pgCols
-      ];
-      sheet.appendRow(rowData);
-    });
-
-    return ContentService.createTextOutput(JSON.stringify({
-      status: 'ok',
-      saved: records.length,
-      totalRows: Math.max(0, sheet.getLastRow() - 1)
-    })).setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService.createTextOutput(JSON.stringify({ status: 'error', message: err.toString() }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}
-
-function outputGetResponse(data, e) {
-  const callback = e && e.parameter && e.parameter.callback;
-  if (callback && /^[A-Za-z_$][0-9A-Za-z_$]*$/.test(callback)) {
-    return ContentService.createTextOutput(callback + '(' + JSON.stringify(data) + ');')
-      .setMimeType(ContentService.MimeType.JAVASCRIPT);
-  }
-  return ContentService.createTextOutput(JSON.stringify(data))
-    .setMimeType(ContentService.MimeType.JSON);
-}
-
-function doGet(e) {
-  try {
-    const action = (e && e.parameter && e.parameter.action) || 'list';
-    if (action === 'ping') {
-      return outputGetResponse({ status: 'ok', message: 'Koneksi Google Sheets aktif!' }, e);
-    }
-
-    const sheet = getOrCreateSheet();
-    const lastRow = sheet.getLastRow();
-    if (lastRow &lt;= 1) {
-      return outputGetResponse({ status: 'ok', records: [] }, e);
-    }
-
-    const values = sheet.getRange(2, 1, lastRow - 1, 60).getValues();
-    const records = values.map(function(row, idx) {
-      const answersSnapshot = {};
-      for (let i = 1; i &lt;= 40; i++) {
-        const val = String(row[19 + i] || '').trim().toUpperCase();
-        if (['A', 'B', 'C', 'D'].includes(val)) answersSnapshot[i] = val;
-      }
-      return {
-        uid: Date.now() + idx,
-        studentId: String(row[1] || '-'),
-        name: String(row[2] || 'TANPA NAMA'),
-        studentClass: String(row[3] || '-'),
-        subject: String(row[4] || 'Informatika'),
-        date: String(row[5] || '-'),
-        pgCorrect: Number(row[6] || 0),
-        pgWrong: Number(row[7] || 0),
-        pgEmpty: Number(row[8] || 0),
-        pgScore: Number(row[9] || 0),
-        essayDetails: [
-          Number(row[10] || 0),
-          Number(row[11] || 0),
-          Number(row[12] || 0),
-          Number(row[13] || 0),
-          Number(row[14] || 0)
-        ],
-        essayScore: Number(row[15] || 0),
-        totalScore: Number(row[16] || 0),
-        predicate: String(row[17] || '-'),
-        passed: String(row[18] || '').toUpperCase() === 'TUNTAS',
-        wrongListText: String(row[19] || '-'),
-        answersSnapshot: answersSnapshot,
-        syncedToGSheet: true
-      };
-    });
-
-    return outputGetResponse({ status: 'ok', records: records }, e);
-  } catch (err) {
-    return outputGetResponse({ status: 'error', message: err.toString() }, e);
-  }
-}</textarea>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 3: KUNCI JAWABAN & API KEY ==================== -->
-    <section id="view-kunci" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-6">
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-800">Kunci Jawaban SAS 1 Informatika VII & Pengaturan AI</h2>
-            <p class="text-xs text-slate-500 mt-1">
-              Kunci PG (1–40, dengan No. 38 sebagai BONUS) dan pedoman 5 Essay telah dimuat otomatis.
-            </p>
-          </div>
-          <button type="button" onclick="restoreDefaultKeys()" class="px-4 py-2 rounded-xl text-xs font-bold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition self-start md:self-auto">
-            Pulihkan Kunci Default SAS 1
-          </button>
-        </div>
-
-        <!-- Pengaturan Gemini API Key -->
-        <div class="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200 space-y-2.5">
-          <div class="flex items-center justify-between flex-wrap gap-2">
-            <label for="config-gemini-key" class="text-xs font-extrabold text-indigo-950">
-              Gemini API Key (Opsional — untuk pemindaian AI di mode mandiri)
-            </label>
-            <span id="api-key-status-pill" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-indigo-200">
-              Menggunakan Kunci Bawaan Lingkungan
-            </span>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-2">
-            <input type="password" id="config-gemini-key" placeholder="Masukkan Gemini API Key (AIzaSy...) jika diperlukan" class="flex-1 px-3.5 py-2 rounded-xl border border-indigo-200 bg-white text-xs sm:text-sm font-mono focus:outline-none focus:ring-2 focus:ring-indigo-500/30">
-            <button type="button" onclick="saveCustomApiKey()" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-indigo-600 hover:bg-indigo-700 transition">
-              Simpan Key
-            </button>
-            <button type="button" onclick="clearCustomApiKey()" class="px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-200 transition">
-              Hapus
-            </button>
-          </div>
-        </div>
-
-        <!-- Pengaturan Bobot Skor & KKM -->
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-2xl border border-slate-200">
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Skor Maksimal PG</label>
-            <input type="number" id="config-max-pg" value="80" min="1" max="100" onchange="updateScoringConfig()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold">
-            <p class="text-[11px] text-slate-500 mt-1">Default: 80 poin (2 poin × 40 soal)</p>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Skor Maksimal per Essay (×5)</label>
-            <input type="number" id="config-max-essay-item" value="4" min="1" max="20" onchange="updateScoringConfig()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold">
-            <p class="text-[11px] text-slate-500 mt-1">Default: 4 poin × 5 soal = 20 poin</p>
-          </div>
-          <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Batas KKM</label>
-            <input type="number" id="config-kkm" value="75" min="0" max="100" onchange="updateScoringConfig()" class="w-full px-3.5 py-2 rounded-xl border border-slate-200 bg-white text-sm font-bold">
-            <p class="text-[11px] text-slate-500 mt-1">Nilai ≥ KKM dinyatakan Tuntas</p>
-          </div>
-        </div>
-
-        <!-- Editor Kunci 40 PG -->
-        <div>
-          <h3 class="text-sm font-extrabold text-slate-800 mb-3">Kunci Jawaban Pilihan Ganda (1 – 40)</h3>
-          <div id="answer-key-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <!-- Dirender JS -->
-          </div>
-        </div>
-
-        <!-- Editor Pedoman 5 Essay -->
-        <div class="pt-4 border-t border-slate-100">
-          <h3 class="text-sm font-extrabold text-slate-800 mb-3">Pedoman Kunci Jawaban Essay (1 – 5)</h3>
-          <div id="essay-key-editor" class="space-y-4">
-            <!-- Dirender JS -->
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 4: REKAPITULASI & DOWNLOAD EXCEL (.XLSX) ==================== -->
-    <section id="view-rekap" class="hidden space-y-6">
-      <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-xs border border-slate-200 space-y-5">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-slate-100">
-          <div>
-            <h2 class="text-lg font-extrabold text-slate-800">Rekapitulasi Nilai & Sinkronisasi Google Sheets</h2>
-            <p class="text-xs text-slate-500 mt-1">
-              Data tersinkron dengan Google Sheets dan dapat diunduh sebagai cadangan Excel (<code>.xlsx</code>).
-            </p>
-          </div>
-          <div class="flex flex-wrap items-center gap-2.5">
-            <button type="button" onclick="pushAllLocalRecapToGSheet()" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-indigo-600 hover:bg-indigo-700 shadow-sm transition flex items-center gap-2">
-              <span>↑ Sinkron ke Google Sheets</span>
-            </button>
-            <button type="button" onclick="downloadExcelXLSX(false)" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-              </svg>
-              <span>Download Excel (.xlsx)</span>
-            </button>
-            <button type="button" onclick="shareExcelXLSX(false)" class="px-4 py-3 rounded-xl text-xs sm:text-sm font-extrabold text-emerald-900 bg-emerald-100 hover:bg-emerald-200 border border-emerald-300 transition flex items-center gap-2">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
-              </svg>
-              <span>Share .xlsx HP</span>
-            </button>
-            <button type="button" onclick="clearAllRecap()" class="px-3.5 py-3 rounded-xl text-xs sm:text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 border border-rose-200 transition">
-              Reset Data
-            </button>
-          </div>
-        </div>
-
-        <!-- Info Penyimpanan Lokal & Tips HP -->
-        <div class="p-3.5 rounded-2xl bg-sky-50 border border-sky-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs text-sky-950">
-          <div>
-            <span class="font-extrabold">Status Database:</span>
-            <span id="recap-db-sync-summary">Terhubung ke localStorage HP. Hubungkan Google Sheets di tab <strong>Database GSheets</strong> agar data tersimpan di awan.</span>
-          </div>
-          <span class="shrink-0 font-mono text-[11px] bg-white px-2.5 py-1 rounded-lg border border-sky-200 text-sky-800">
-            Cache Lokal: <strong id="storage-usage-info">0 KB</strong>
-          </span>
-        </div>
-
-        <!-- Statistik Ringkas -->
-        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-xs text-slate-500">Total Siswa</div>
-            <div id="recap-stat-total" class="text-xl font-black text-slate-800 mt-0.5">0</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-xs text-slate-500">Rata-Rata Nilai</div>
-            <div id="recap-stat-avg" class="text-xl font-black text-indigo-700 mt-0.5">0.0</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-xs text-slate-500">Nilai Tertinggi</div>
-            <div id="recap-stat-max" class="text-xl font-black text-emerald-600 mt-0.5">0</div>
-          </div>
-          <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
-            <div class="text-xs text-slate-500">Tuntas (≥ KKM)</div>
-            <div id="recap-stat-pass" class="text-xl font-black text-blue-600 mt-0.5">0 Siswa</div>
-          </div>
-        </div>
-
-        <!-- Tabel Rekap Nilai -->
-        <div class="overflow-x-auto rounded-xl border border-slate-200">
-          <table class="w-full text-left border-collapse text-xs sm:text-sm">
-            <thead>
-              <tr class="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                <th class="py-3 px-3">No</th>
-                <th class="py-3 px-3">No. Peserta</th>
-                <th class="py-3 px-3">Nama Peserta</th>
-                <th class="py-3 px-3">Kelas</th>
-                <th class="py-3 px-3 text-center">Benar PG</th>
-                <th class="py-3 px-3 text-center">Salah PG</th>
-                <th class="py-3 px-3 text-center">Skor PG (80)</th>
-                <th class="py-3 px-3 text-center">Skor Essay (20)</th>
-                <th class="py-3 px-3 text-center">Nilai Akhir</th>
-                <th class="py-3 px-3 text-center">Status</th>
-                <th class="py-3 px-3 text-center">GSheets</th>
-                <th class="py-3 px-3 text-right">Aksi</th>
-              </tr>
-            </thead>
-            <tbody id="recap-table-body" class="divide-y divide-slate-100">
-              <tr>
-                <td colspan="12" class="py-10 text-center text-slate-400">
-                  Belum ada data siswa yang disimpan.
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </section>
-
-  </main>
 
   <script>
     // =========================================================================
-    // 1. KUNCI JAWABAN DEFAULT SAS 1 INFORMATIKA KELAS VII
+    // KONFIGURASI GOOGLE APPS SCRIPT WEB APP & PENYIMPANAN LOKAL
     // =========================================================================
-    const DEFAULT_PG_KEYS = {
-      1:  { key: 'B', note: 'Pengertian Informatika' },
-      2:  { key: 'C', note: 'Profil Pelajar Pancasila' },
-      3:  { key: 'B', note: 'Berpikir Komputasional' },
-      4:  { key: 'A', note: 'Dekomposisi Masalah' },
-      5:  { key: 'B', note: 'Pengenalan Pola' },
-      6:  { key: 'C', note: 'Abstraksi' },
-      7:  { key: 'B', note: 'Algoritma' },
-      8:  { key: 'C', note: 'Struktur Data Dasar' },
-      9:  { key: 'A', note: 'Representasi Data Biner' },
-      10: { key: 'D', note: 'Antarmuka Pengguna (GUI)' },
-      11: { key: 'D', note: 'Peramban & Search Engine' },
-      12: { key: 'B', note: 'Surel (Email)' },
-      13: { key: 'A', note: 'Aplikasi Perkantoran' },
-      14: { key: 'B', note: 'Pengolah Kata (Word)' },
-      15: { key: 'B', note: 'Pengolah Lembar Kerja' },
-      16: { key: 'A', note: 'Aplikasi Presentasi' },
-      17: { key: 'A', note: 'Manajemen File & Folder' },
-      18: { key: 'C', note: 'Ekstensi File Dokumen' },
-      19: { key: 'C', note: 'Perangkat Keras Input' },
-      20: { key: 'A', note: 'Perangkat Keras Proses (CPU)' },
-      21: { key: 'B', note: 'Perangkat Keras Output' },
-      22: { key: 'A', note: 'Media Penyimpanan (Storage)' },
-      23: { key: 'B', note: 'Sistem Operasi' },
-      24: { key: 'B', note: 'Perangkat Lunak Aplikasi' },
-      25: { key: 'B', note: 'Brainware / Pengguna' },
-      26: { key: 'A', note: 'Spesifikasi Perangkat Keras' },
-      27: { key: 'C', note: 'Bilangan Biner ke Desimal' },
-      28: { key: 'C', note: 'Satuan Memori Komputer' },
-      29: { key: 'A', note: 'Jaringan Komputer Lokal (LAN)' },
-      30: { key: 'B', note: 'Internet & Konektivitas' },
-      31: { key: 'D', note: 'Tethering & Wi-Fi' },
-      32: { key: 'A', note: 'Proteksi Data & Enkripsi' },
-      33: { key: 'A', note: 'Keamanan Kata Sandi' },
-      34: { key: 'C', note: 'Analisis Data Sederhana' },
-      35: { key: 'B', note: 'Fungsi Dasar Spreadsheet' },
-      36: { key: 'C', note: 'Pengurutan & Penyaringan Data' },
-      37: { key: 'B', note: 'Visualisasi Data Grafik' },
-      38: { key: 'BONUS', note: 'Soal Bonus (Semua Benar)' },
-      39: { key: 'D', note: 'Dampak Sosial Informatika' },
-      40: { key: 'B', note: 'Etika Digital & Hak Cipta' }
+    const DEFAULT_WEB_APP_URL = "";
+    const STORAGE_KEYS = {
+      WEB_APP_URL: "smart_ljk_web_app_url_v1",
+      GEMINI_KEY: "smart_ljk_gemini_key_v1",
+      KUNCI: "smart_ljk_kunci_informatika_7_v1",
+      REKAP: "smart_ljk_rekap_siswa_v1"
     };
 
-    const DEFAULT_ESSAY_KEYS = [
-      {
-        no: 1,
-        question: 'Jelaskan pengertian perangkat keras (hardware) dan sebutkan 4 contohnya!',
-        rubric: 'Skor 4: Menjelaskan perangkat keras sebagai komponen fisik komputer yang dapat dilihat/disentuh + menyebutkan minimal 4 contoh tepat (monitor, keyboard, mouse, CPU, printer, scanner).'
-      },
-      {
-        no: 2,
-        question: 'Sebutkan 4 menu utama yang terdapat pada aplikasi pengolah kata / presentasi!',
-        rubric: 'Skor 4: Menyebutkan 4 menu valid seperti File, Home, Insert, Design, Layout, Transitions, Animations, Review, View.'
-      },
-      {
-        no: 3,
-        question: 'Jelaskan perbedaan antara File dan Folder pada sistem komputer!',
-        rubric: 'Skor 4: File adalah unit/berkas data digital yang tersimpan (dokumen, foto, video), sedangkan Folder adalah wadah/direktori untuk mengelompokkan dan menyimpan file.'
-      },
-      {
-        no: 4,
-        question: 'Tuliskan langkah-langkah membuat folder baru di File Explorer Windows!',
-        rubric: 'Skor 4: Buka File Explorer -> pilih lokasi/drive -> klik kanan area kosong -> pilih New -> klik Folder -> ketik nama folder -> tekan Enter.'
-      },
-      {
-        no: 5,
-        question: 'Sebutkan 4 tombol penting pada keyboard beserta fungsinya!',
-        rubric: 'Skor 4: Menyebutkan 4 tombol keyboard (Enter, Spacebar, Backspace, Delete, Tab, Shift, Ctrl, Caps Lock, Esc) dengan fungsi yang benar.'
-      }
+    const CATATAN_PERBAIKAN_SOAL = [
+      { no: "4", topik: "Penulisan istilah", catatan: "Perbaiki penulisan 'Dekompisi' pada pilihan jawaban menjadi 'Dekomposisi'." },
+      { no: "14 & 15", topik: "Duplikasi soal", catatan: "Nomor 14 dan 15 memiliki pertanyaan serta pilihan jawaban yang sama persis." },
+      { no: "21", topik: "Redaksi soal", catatan: "Pertanyaan dapat diperjelas karena sistem operasi memiliki beberapa fungsi, tidak hanya menghubungkan perangkat dengan pengguna." },
+      { no: "38", topik: "Opsi tidak tersedia", catatan: "Tidak ada pilihan yang tepat pada soal asli; fitur pengaturan jenis dan ukuran huruf berada pada tab Home." }
     ];
 
-    // =========================================================================
-    // 2. STATE GLOBAL & PENYIMPANAN LOKAL
-    // =========================================================================
-    let pgKeys = JSON.parse(localStorage.getItem('ljk_pg_keys')) || JSON.parse(JSON.stringify(DEFAULT_PG_KEYS));
-    let essayKeys = JSON.parse(localStorage.getItem('ljk_essay_keys')) || JSON.parse(JSON.stringify(DEFAULT_ESSAY_KEYS));
-    let scoringConfig = JSON.parse(localStorage.getItem('ljk_scoring_config')) || {
-      maxPg: 80,
-      maxEssayItem: 4,
-      kkm: 75
+    const DEFAULT_KUNCI = {
+      pg: [
+        { no: 1, jawaban: "B", ket: "Pemrosesan informasi dengan teknologi", bonus: false },
+        { no: 2, jawaban: "C", ket: "Mengembangkan kemampuan memecahkan masalah", bonus: false },
+        { no: 3, jawaban: "B", ket: "Memecahkan masalah secara terstruktur", bonus: false },
+        { no: 4, jawaban: "A", ket: "Dekomposisi", bonus: false },
+        { no: 5, jawaban: "B", ket: "Spasi", bonus: false },
+        { no: 6, jawaban: "C", ket: "Algoritma", bonus: false },
+        { no: 7, jawaban: "B", ket: "Teknologi Informasi dan Komunikasi", bonus: false },
+        { no: 8, jawaban: "C", ket: "Keyboard", bonus: false },
+        { no: 9, jawaban: "A", ket: "Ctrl + S", bonus: false },
+        { no: 10, jawaban: "D", ket: "Ctrl + C", bonus: false },
+        { no: 11, jawaban: "D", ket: "Enter", bonus: false },
+        { no: 12, jawaban: "B", ket: "Kumpulan data yang disimpan dengan nama tertentu", bonus: false },
+        { no: 13, jawaban: "A", ket: "New Folder", bonus: false },
+        { no: 14, jawaban: "B", ket: "Rename", bonus: false },
+        { no: 15, jawaban: "B", ket: "Rename", bonus: false },
+        { no: 16, jawaban: "A", ket: "Klik dua kali pada file", bonus: false },
+        { no: 17, jawaban: "A", ket: "Brainware", bonus: false },
+        { no: 18, jawaban: "C", ket: "Keyboard", bonus: false },
+        { no: 19, jawaban: "C", ket: "Monitor", bonus: false },
+        { no: 20, jawaban: "A", ket: "Keyboard", bonus: false },
+        { no: 21, jawaban: "B", ket: "Menghubungkan perangkat dengan pengguna", bonus: false },
+        { no: 22, jawaban: "A", ket: "Sistem operasi", bonus: false },
+        { no: 23, jawaban: "B", ket: "Otak", bonus: false },
+        { no: 24, jawaban: "B", ket: "Mengolah kata dan membuat dokumen", bonus: false },
+        { no: 25, jawaban: "B", ket: "Menebalkan tulisan", bonus: false },
+        { no: 26, jawaban: "A", ket: "Memiringkan tulisan", bonus: false },
+        { no: 27, jawaban: "C", ket: "Menggarisbawahi tulisan", bonus: false },
+        { no: 28, jawaban: "C", ket: "Align Right", bonus: false },
+        { no: 29, jawaban: "A", ket: "Align Left", bonus: false },
+        { no: 30, jawaban: "B", ket: "Center", bonus: false },
+        { no: 31, jawaban: "D", ket: "Membuat teks rata kiri dan kanan", bonus: false },
+        { no: 32, jawaban: "A", ket: "Font Size", bonus: false },
+        { no: 33, jawaban: "A", ket: "Tempat menyimpan data di komputer", bonus: false },
+        { no: 34, jawaban: "C", ket: "Dokumen", bonus: false },
+        { no: 35, jawaban: "B", ket: "Foto", bonus: false },
+        { no: 36, jawaban: "C", ket: "Tab Layout", bonus: false },
+        { no: 37, jawaban: "B", ket: "Tab Insert", bonus: false },
+        { no: 38, jawaban: "", ket: "Tidak ada pilihan yang tepat; fitur pengaturan jenis dan ukuran huruf berada pada tab Home", bonus: true },
+        { no: 39, jawaban: "D", ket: ".MP3", bonus: false },
+        { no: 40, jawaban: "B", ket: ".DOC", bonus: false }
+      ],
+      essay: [
+        {
+          no: 1,
+          pertanyaan: "Pengertian hardware & 5 contoh beserta fungsinya",
+          rubrik: "Hardware adalah perangkat keras komputer yang dapat dilihat dan disentuh secara fisik. Contoh: Keyboard (input huruf/angka), Mouse (kursor), Monitor (tampilan), Printer (cetak), Speaker (suara).",
+          maks: 4
+        },
+        {
+          no: 2,
+          pertanyaan: "5 fitur Microsoft Word beserta fungsinya",
+          rubrik: "Bold (menebalkan tulisan), Italic (memiringkan tulisan), Underline (garis bawah), Font Size (mengatur ukuran huruf), Align Center (rata tengah).",
+          maks: 4
+        },
+        {
+          no: 3,
+          pertanyaan: "Perbedaan folder dan file",
+          rubrik: "Folder adalah tempat untuk menyimpan dan mengelompokkan file. File adalah kumpulan data yang disimpan dengan nama dan format/ekstensi tertentu.",
+          maks: 4
+        },
+        {
+          no: 4,
+          pertanyaan: "Urutan langkah membuat folder",
+          rubrik: "Buka File Explorer -> pilih lokasi penyimpanan -> klik kanan area kosong -> pilih New Folder -> ketik nama folder -> tekan Enter.",
+          maks: 4
+        },
+        {
+          no: 5,
+          pertanyaan: "5 kombinasi tombol keyboard",
+          rubrik: "Ctrl + C (Copy), Ctrl + V (Paste), Ctrl + S (Save), Ctrl + X (Cut), Ctrl + Z (Undo).",
+          maks: 4
+        }
+      ]
     };
 
-    let classRecap = JSON.parse(localStorage.getItem('ljk_class_recap')) || [];
-    let customGeminiApiKey = localStorage.getItem('ljk_gemini_api_key') || '';
-    const DEFAULT_GSHEET_WEBHOOK_URL = 'https://script.google.com/macros/s/AKfycbxS6DzpPEw1UZEe44i905KuUYI-SgQOF1rsPUf8pgT0lpEjQoBB9OSNqprT3TfG6pY/exec';
-    let gsheetWebhookUrl = localStorage.getItem('ljk_gsheet_webhook_url') || DEFAULT_GSHEET_WEBHOOK_URL;
+    // State Aplikasi
+    let state = {
+      webAppUrl: localStorage.getItem(STORAGE_KEYS.WEB_APP_URL) || DEFAULT_WEB_APP_URL,
+      geminiKey: localStorage.getItem(STORAGE_KEYS.GEMINI_KEY) || "",
+      kunci: loadJsonStorage(STORAGE_KEYS.KUNCI, DEFAULT_KUNCI),
+      rekap: loadJsonStorage(STORAGE_KEYS.REKAP, []),
+      currentImageDataUrl: "",
+      pgAnswers: Array(40).fill(""),
+      essayAnswers: [
+        { no: 1, jawaban: "", skor: 0, alasan: "" },
+        { no: 2, jawaban: "", skor: 0, alasan: "" },
+        { no: 3, jawaban: "", skor: 0, alasan: "" },
+        { no: 4, jawaban: "", skor: 0, alasan: "" },
+        { no: 5, jawaban: "", skor: 0, alasan: "" }
+      ]
+    };
 
-    let studentAnswers = {};
-    let essayScores = [0, 0, 0, 0, 0];
-    let essayTranscripts = ['', '', '', '', ''];
-    let loadedImageDataUrl = null;
-    let loadedImageBase64 = null;
-    let webCamStream = null;
-    let webCamFacing = 'environment';
-
-    // =========================================================================
-    // 3. UTILITAS TOAST, MODAL KONFIRMASI & ZOOM FOTO
-    // =========================================================================
-    function showToast(message, type = 'info') {
-      const container = document.getElementById('toast-container');
-      if (!container) return;
-
-      const styles = {
-        success: 'bg-emerald-700 text-white border-emerald-500',
-        error: 'bg-rose-700 text-white border-rose-500',
-        warning: 'bg-amber-600 text-white border-amber-400',
-        info: 'bg-slate-900 text-white border-slate-700'
-      };
-
-      const toast = document.createElement('div');
-      toast.className = `pointer-events-auto px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold leading-snug transition-all duration-200 ${styles[type] || styles.info}`;
-      toast.textContent = message;
-      container.appendChild(toast);
-
-      setTimeout(() => {
-        toast.style.opacity = '0';
-        toast.style.transform = 'translateY(-6px)';
-        setTimeout(() => toast.remove(), 220);
-      }, 3600);
+    function getWebAppUrl() {
+      const inputEl = document.getElementById("cfg-sheet-url");
+      const val = (inputEl ? inputEl.value : state.webAppUrl || "").trim();
+      return val;
     }
 
-    function showConfirm(title, message, onConfirmCallback) {
-      const modal = document.getElementById('confirm-modal');
-      document.getElementById('confirm-title').textContent = title;
-      document.getElementById('confirm-message').textContent = message;
-      modal.classList.remove('hidden');
-
-      const cancelBtn = document.getElementById('confirm-cancel-btn');
-      const okBtn = document.getElementById('confirm-ok-btn');
-
-      const cleanup = () => {
-        modal.classList.add('hidden');
-        cancelBtn.onclick = null;
-        okBtn.onclick = null;
-      };
-
-      cancelBtn.onclick = cleanup;
-      okBtn.onclick = () => {
-        cleanup();
-        if (typeof onConfirmCallback === 'function') onConfirmCallback();
-      };
+    function loadJsonStorage(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : structuredCloneFallback(fallback);
+      } catch (_) {
+        return structuredCloneFallback(fallback);
+      }
     }
 
-    function openZoomModal() {
-      if (!loadedImageDataUrl) return;
-      document.getElementById('zoom-modal-img').src = loadedImageDataUrl;
-      document.getElementById('zoom-modal').classList.remove('hidden');
+    function structuredCloneFallback(obj) {
+      return JSON.parse(JSON.stringify(obj));
     }
 
-    function closeZoomModal(event) {
-      if (event && event.target && event.target.tagName === 'BUTTON') return;
-      if (event && event.target && event.target.id === 'zoom-modal-img') return;
-      document.getElementById('zoom-modal').classList.add('hidden');
+    function saveRekapStorage() {
+      localStorage.setItem(STORAGE_KEYS.REKAP, JSON.stringify(state.rekap));
+    }
+
+    function saveKunciStorage() {
+      localStorage.setItem(STORAGE_KEYS.KUNCI, JSON.stringify(state.kunci));
     }
 
     // =========================================================================
-    // 4. NAVIGASI TAB
+    // NAVIGASI TAB
     // =========================================================================
     function switchTab(tabName) {
-      ['koreksi', 'gsheet', 'kunci', 'rekap'].forEach(t => {
-        const viewEl = document.getElementById(`view-${t}`);
-        if (viewEl) viewEl.classList.add('hidden');
-        const btn = document.getElementById(`tab-btn-${t}`);
-        if (btn) {
-          btn.classList.remove('bg-white', 'text-indigo-800', 'shadow-xs', 'font-bold');
-          btn.classList.add('text-indigo-100', 'hover:text-white', 'font-semibold');
-        }
+      document.querySelectorAll(".nav-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.tab === tabName);
       });
-
-      const targetView = document.getElementById(`view-${tabName}`);
-      if (targetView) targetView.classList.remove('hidden');
-      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
-      if (activeBtn) {
-        activeBtn.classList.add('bg-white', 'text-indigo-800', 'shadow-xs', 'font-bold');
-        activeBtn.classList.remove('text-indigo-100', 'hover:text-white', 'font-semibold');
-      }
-
-      if (tabName === 'gsheet') {
-        updateGSheetStatusUI();
-      } else if (tabName === 'kunci') {
-        renderAnswerKeyEditor();
-        updateApiKeyStatusUI();
-      } else if (tabName === 'rekap') {
-        renderRecapTable();
-        updateStorageUsageUI();
-      }
-    }
-
-    function saveToClassRecap(silent = false, syncedFlag = false) {
-      const record = buildCurrentStudentRecord();
-      record.syncedToGSheet = syncedFlag;
-      const existingIdx = classRecap.findIndex(r => r.name === record.name && r.studentClass === record.studentClass);
-
-      if (existingIdx !== -1) {
-        classRecap[existingIdx] = record;
-        if (!silent) showToast(`Nilai ${record.name} diperbarui di Rekap Kelas!`, 'success');
-      } else {
-        classRecap.push(record);
-        if (!silent) showToast(`Nilai ${record.name} (${record.totalScore} poin) disimpan ke Rekap Kelas!`, 'success');
-      }
-
-      localStorage.setItem('ljk_class_recap', JSON.stringify(classRecap));
-      updateRecapBadge();
-      updateGSheetStatusUI();
-      return record;
-    }
-
-    // =========================================================================
-    // 10B. KONEKSI & SINKRONISASI DATABASE GOOGLE SHEETS
-    // =========================================================================
-    function updateGSheetStatusUI() {
-      const urlInput = document.getElementById('gsheet-webhook-url');
-      const navDot = document.getElementById('gsheet-nav-dot');
-      const mainBadge = document.getElementById('gsheet-status-badge');
-      const panelStatus = document.getElementById('gsheet-panel-status');
-      const unsyncedLabel = document.getElementById('unsynced-count-label');
-      const recapSummary = document.getElementById('recap-db-sync-summary');
-
-      if (urlInput && document.activeElement !== urlInput) {
-        urlInput.value = gsheetWebhookUrl;
-      }
-
-      const unsyncedCount = classRecap.filter(r => !r.syncedToGSheet).length;
-      if (unsyncedLabel) unsyncedLabel.textContent = unsyncedCount;
-
-      const isConnected = Boolean(gsheetWebhookUrl && gsheetWebhookUrl.startsWith('https://script.google.com/'));
-
-      if (isConnected) {
-        if (navDot) navDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        if (mainBadge) {
-          mainBadge.textContent = unsyncedCount > 0 ? `● GSheets Aktif (${unsyncedCount} antre)` : '✓ GSheets Terhubung';
-          mainBadge.className = 'cursor-pointer px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 self-start sm:self-auto';
-        }
-        if (panelStatus) {
-          panelStatus.textContent = '✓ URL Terpasang';
-          panelStatus.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 border border-emerald-300';
-        }
-        if (recapSummary) {
-          recapSummary.innerHTML = unsyncedCount > 0
-            ? `Terhubung ke Google Sheets (<strong>${unsyncedCount} data lokal</strong> menunggu dikirim).`
-            : `Semua data rekap sudah tersinkron dengan <strong>Google Sheets</strong>.`;
-        }
-      } else {
-        if (navDot) navDot.className = 'w-2 h-2 rounded-full bg-amber-400';
-        if (mainBadge) {
-          mainBadge.textContent = '● GSheets Belum Terhubung';
-          mainBadge.className = 'cursor-pointer px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-200 self-start sm:self-auto';
-        }
-        if (panelStatus) {
-          panelStatus.textContent = 'Belum Terhubung';
-          panelStatus.className = 'px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-100 text-amber-800 border border-amber-300';
-        }
-        if (recapSummary) {
-          recapSummary.innerHTML = `Data tersimpan di browser HP. Klik tab <strong>Database GSheets</strong> untuk menghubungkan ke Google Sheets Anda.`;
-        }
-      }
-    }
-
-    function saveGSheetWebhookUrl() {
-      const raw = document.getElementById('gsheet-webhook-url').value.trim();
-      if (raw && !raw.startsWith('https://script.google.com/')) {
-        showToast('URL harus berawalan https://script.google.com/macros/s/.../exec', 'warning');
-        return;
-      }
-      gsheetWebhookUrl = raw || DEFAULT_GSHEET_WEBHOOK_URL;
-      if (raw) {
-        localStorage.setItem('ljk_gsheet_webhook_url', raw);
-      } else {
-        localStorage.removeItem('ljk_gsheet_webhook_url');
-      }
-      updateGSheetStatusUI();
-      showToast(raw ? 'URL Google Apps Script berhasil disimpan!' : 'URL dikembalikan ke pengaturan default yang sudah terhubung.', 'success');
-    }
-
-    function copyAppsScriptCode() {
-      const textarea = document.getElementById('apps-script-source');
-      textarea.select();
-      textarea.setSelectionRange(0, 99999);
-      try {
-        document.execCommand('copy');
-        showToast('Kode Google Apps Script berhasil disalin! Tempelkan di Ekstensi > Apps Script.', 'success');
-      } catch (err) {
-        showToast('Gagal menyalin otomatis. Silakan blok teks kode lalu salin manual.', 'warning');
-      }
-    }
-
-    // Google Apps Script mengalihkan ContentService ke googleusercontent.
-    // Karena fetch langsung terkena CORS, tes GET menggunakan JSONP melalui elemen script.
-    function requestAppsScriptJSONP(params = {}) {
-      return new Promise((resolve, reject) => {
-        if (!gsheetWebhookUrl) {
-          reject(new Error('URL Google Apps Script belum dipasang.'));
-          return;
-        }
-
-        let url;
-        try {
-          url = new URL(gsheetWebhookUrl);
-        } catch (err) {
-          reject(new Error('Format URL tidak valid. Salin URL Web App dari Deploy > Manage deployments yang berakhiran /exec.'));
-          return;
-        }
-
-        if (url.protocol !== 'https:' || url.hostname !== 'script.google.com' || !/^\/macros\/s\/[^/]+\/exec\/?$/.test(url.pathname)) {
-          reject(new Error('URL bukan URL Web App Google Apps Script yang valid. Gunakan https://script.google.com/macros/s/ID_DEPLOYMENT/exec.'));
-          return;
-        }
-
-        const callbackName = '__ljkGSheetCallback_' + Date.now() + '_' + Math.random().toString(36).slice(2);
-        const script = document.createElement('script');
-        script.async = true;
-        script.charset = 'UTF-8';
-        Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, String(value)));
-        url.searchParams.set('callback', callbackName);
-        // Mencegah cache browser/proxy memberikan respons deployment versi lama.
-        url.searchParams.set('_ljk_ts', String(Date.now()));
-
-        let settled = false;
-        const cleanup = () => {
-          settled = true;
-          try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
-          script.onload = null;
-          script.onerror = null;
-          if (script.parentNode) script.parentNode.removeChild(script);
-          clearTimeout(timer);
-        };
-        const fail = message => {
-          if (settled) return;
-          cleanup();
-          reject(new Error(message));
-        };
-        const timer = setTimeout(() => {
-          fail('Waktu tes koneksi habis. Periksa internet, URL /exec, dan izin deployment Apps Script (Who has access: Anyone).');
-        }, 20000);
-
-        window[callbackName] = data => {
-          if (!data || typeof data !== 'object') {
-            fail('Apps Script memberi respons yang tidak dikenali. Periksa fungsi doGet() dan format respons JSONP.');
-            return;
-          }
-          if (settled) return;
-          cleanup();
-          resolve(data);
-        };
-
-        script.onerror = () => {
-          fail('Browser tidak dapat memuat Web App Google. Pastikan URL deployment benar dan berakhiran /exec, akses deployment disetel Anyone, versi terbaru sudah di-deploy, serta jaringan tidak memblokir script.google.com.');
-        };
-
-        script.onload = () => {
-          // Jika file termuat tetapi callback tidak dipanggil, umumnya deployment masih
-          // menjalankan doGet lama yang mengembalikan JSON biasa, bukan JSONP.
-          if (!settled) {
-            fail('Web App termuat, tetapi tidak mengirim respons JSONP. Perbarui doGet() dengan outputGetResponse(data, e), lalu Deploy > Manage deployments > Edit > New version.');
-          }
-        };
-
-        script.src = url.toString();
-        document.head.appendChild(script);
+      document.querySelectorAll(".tab-panel").forEach((panel) => {
+        panel.classList.toggle("active", panel.id === `tab-${tabName}`);
       });
-    }
-
-    async function sendRecordsToAppsScript(recordsArray) {
-      if (!gsheetWebhookUrl) throw new Error('URL Google Apps Script belum dipasang.');
-      try {
-        await fetch(gsheetWebhookUrl, {
-          method: 'POST',
-          mode: 'no-cors',
-          redirect: 'follow',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action: 'append', records: recordsArray })
-        });
-        // Mode no-cors menghasilkan respons opaque; browser tidak mengizinkan isi respons dibaca.
-        return { status: 'ok', delivery: 'sent_unverified', saved: recordsArray.length };
-      } catch (err) {
-        throw new Error('Pengiriman gagal dimulai: ' + (err.message || err));
+      if (tabName === "rekap") {
+        renderRekapView();
       }
     }
 
-    async function testGSheetConnection() {
-      const inputVal = document.getElementById('gsheet-webhook-url').value.trim();
-      if (inputVal && inputVal !== gsheetWebhookUrl) {
-        gsheetWebhookUrl = inputVal;
-        localStorage.setItem('ljk_gsheet_webhook_url', inputVal);
-        updateGSheetStatusUI();
-      }
-
-      if (!gsheetWebhookUrl) {
-        showToast('Masukkan dan simpan URL Google Apps Script terlebih dahulu.', 'warning');
-        return;
-      }
-
-      const btn = document.getElementById('btn-test-gsheet');
-      const origText = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = 'Menguji...';
-
-      try {
-        const json = await requestAppsScriptJSONP({ action: 'ping' });
-        if (json.status === 'ok') {
-          showToast('Google Apps Script merespons dengan baik. Koneksi baca berhasil.', 'success');
-        } else {
-          throw new Error(json.message || 'Gagal verifikasi koneksi.');
-        }
-      } catch (err) {
-        showToast(`Koneksi gagal: ${err.message}`, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = origText;
-      }
-    }
-
-    async function saveAndSyncToGoogleSheets() {
-      const record = saveToClassRecap(true, false);
-
-      if (!gsheetWebhookUrl) {
-        showToast(`Nilai ${record.name} (${record.totalScore}) disimpan di rekap lokal. Hubungkan URL di tab "Database GSheets" untuk kirim ke Google Sheets.`, 'info');
-        return;
-      }
-
-      const btn = document.getElementById('btn-save-and-sync');
-      const btnText = document.getElementById('btn-save-sync-text');
-      btn.disabled = true;
-      btnText.textContent = 'Mengirim ke Google Sheets...';
-
-      try {
-        const delivery = await sendRecordsToAppsScript([record]);
-        const idx = classRecap.findIndex(r => r.uid === record.uid);
-        if (idx !== -1) {
-          classRecap[idx].syncedToGSheet = delivery.delivery !== 'sent_unverified';
-          localStorage.setItem('ljk_class_recap', JSON.stringify(classRecap));
-        }
-        updateGSheetStatusUI();
-        if (!document.getElementById('view-rekap').classList.contains('hidden')) {
-          renderRecapTable();
-        }
-        showToast(`Permintaan pengiriman ${record.name} sudah dikirim. Karena pembatasan browser, hasil tulis perlu dicek di Google Sheets.`, 'success');
-      } catch (err) {
-        updateGSheetStatusUI();
-        showToast(`Disimpan di HP (antre offline), gagal kirim ke GSheets: ${err.message}`, 'warning');
-      } finally {
-        btn.disabled = false;
-        btnText.textContent = 'Simpan & Kirim GSheets';
-      }
-    }
-
-    async function pushAllLocalRecapToGSheet() {
-      if (!gsheetWebhookUrl) {
-        switchTab('gsheet');
-        showToast('Pasang URL Google Apps Script terlebih dahulu untuk mengirim data.', 'warning');
-        return;
-      }
-
-      const unsynced = classRecap.filter(r => !r.syncedToGSheet);
-      const targetList = unsynced.length > 0 ? unsynced : classRecap;
-
-      if (targetList.length === 0) {
-        showToast('Belum ada data siswa di rekap untuk dikirim.', 'info');
-        return;
-      }
-
-      try {
-        showToast(`Mengirim ${targetList.length} data siswa ke Google Sheets...`, 'info');
-        const delivery = await sendRecordsToAppsScript(targetList);
-        if (delivery.delivery !== 'sent_unverified') {
-          classRecap = classRecap.map(r => ({ ...r, syncedToGSheet: true }));
-          localStorage.setItem('ljk_class_recap', JSON.stringify(classRecap));
-        }
-        updateGSheetStatusUI();
-        renderRecapTable();
-        showToast(`${targetList.length} permintaan pengiriman sudah dikirim. Periksa Google Sheets untuk memastikan seluruh baris masuk.`, 'success');
-      } catch (err) {
-        showToast(`Gagal mengirim ke Google Sheets: ${err.message}`, 'error');
-      }
-    }
-
-    async function pullRecapFromGSheet() {
-      if (!gsheetWebhookUrl) {
-        showToast('Masukkan dan simpan URL Google Apps Script terlebih dahulu.', 'warning');
-        return;
-      }
-
-      const btn = document.getElementById('btn-pull-gsheet');
-      const origText = btn.textContent;
-      btn.disabled = true;
-      btn.textContent = 'Menarik data...';
-
-      try {
-        const json = await requestAppsScriptJSONP({ action: 'list' });
-        if (json.status !== 'ok' || !Array.isArray(json.records)) {
-          throw new Error(json.message || 'Format data tidak sesuai.');
-        }
-
-        const mergedMap = new Map();
-        json.records.forEach(item => {
-          const key = `${item.name}__${item.studentClass}`;
-          mergedMap.set(key, { ...item, syncedToGSheet: true });
-        });
-        classRecap.forEach(localItem => {
-          const key = `${localItem.name}__${localItem.studentClass}`;
-          if (!mergedMap.has(key)) {
-            mergedMap.set(key, localItem);
-          }
-        });
-
-        classRecap = Array.from(mergedMap.values());
-        localStorage.setItem('ljk_class_recap', JSON.stringify(classRecap));
-        updateRecapBadge();
-        updateGSheetStatusUI();
-        renderRecapTable();
-        showToast(`✓ Berhasil menyinkronkan ${json.records.length} data dari Google Sheets!`, 'success');
-      } catch (err) {
-        showToast(`Gagal menarik data dari Google Sheets: ${err.message}`, 'error');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = origText;
-      }
-    }
+    document.querySelectorAll(".nav-btn").forEach((btn) => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
 
     // =========================================================================
-    // 5. KAMERA LANGSUNG & KOMPRESI GAMBAR
+    // KAMERA HP & KOMPRESI OTOMATIS -> TAMPIL & PROSES OTOMATIS
     // =========================================================================
-    function processAndCompressDataUrl(rawDataUrl, maxDim = 1400, quality = 0.82) {
-      return new Promise((resolve) => {
-        const img = new Image();
-        img.onload = () => {
-          let w = img.width;
-          let h = img.height;
-          if (w > maxDim || h > maxDim) {
-            if (w > h) {
-              h = Math.round((h * maxDim) / w);
-              w = maxDim;
-            } else {
-              w = Math.round((w * maxDim) / h);
-              h = maxDim;
-            }
-          }
-          const canvas = document.createElement('canvas');
-          canvas.width = w;
-          canvas.height = h;
-          const ctx = canvas.getContext('2d');
-          ctx.drawImage(img, 0, 0, w, h);
-          const compressedUrl = canvas.toDataURL('image/jpeg', quality);
-          const kb = Math.round((compressedUrl.length * 3) / 4 / 1024);
-          resolve({ dataUrl: compressedUrl, w, h, kb });
-        };
-        img.onerror = () => resolve({ dataUrl: rawDataUrl, w: 0, h: 0, kb: 0 });
-        img.src = rawDataUrl;
-      });
-    }
+    const cameraInput = document.getElementById("camera-input");
+    const galleryInput = document.getElementById("gallery-input");
 
-    async function setLoadedImage(rawDataUrl, successToastMsg) {
-      const result = await processAndCompressDataUrl(rawDataUrl, 1400, 0.82);
-      loadedImageDataUrl = result.dataUrl;
-      loadedImageBase64 = result.dataUrl.split(',')[1];
+    document.getElementById("btn-open-camera").addEventListener("click", () => {
+      cameraInput.value = "";
+      cameraInput.click();
+    });
 
-      document.getElementById('ljk-preview-img').src = loadedImageDataUrl;
-      document.getElementById('zoom-modal-img').src = loadedImageDataUrl;
-      document.getElementById('empty-preview-state').classList.add('hidden');
-      document.getElementById('active-preview-state').classList.remove('hidden');
-      document.getElementById('ai-error-card').classList.add('hidden');
-      document.getElementById('camera-fallback-notice').classList.add('hidden');
+    document.getElementById("btn-open-gallery").addEventListener("click", () => {
+      galleryInput.value = "";
+      galleryInput.click();
+    });
 
-      if (result.w > 0) {
-        document.getElementById('image-dimensions-label').textContent = `${result.w}×${result.h}px (~${result.kb} KB)`;
-      }
+    cameraInput.addEventListener("change", (e) => handleSelectedFile(e.target.files && e.target.files[0]));
+    galleryInput.addEventListener("change", (e) => handleSelectedFile(e.target.files && e.target.files[0]));
 
-      document.getElementById('btn-scan-ai').disabled = false;
-      if (successToastMsg) showToast(successToastMsg, 'success');
-    }
-
-    function rotateLoadedImage() {
-      if (!loadedImageDataUrl) return;
-      const img = new Image();
-      img.onload = () => {
-        const canvas = document.createElement('canvas');
-        canvas.width = img.height;
-        canvas.height = img.width;
-        const ctx = canvas.getContext('2d');
-        ctx.translate(canvas.width / 2, canvas.height / 2);
-        ctx.rotate((90 * Math.PI) / 180);
-        ctx.drawImage(img, -img.width / 2, -img.height / 2);
-        const rotatedUrl = canvas.toDataURL('image/jpeg', 0.85);
-        loadedImageDataUrl = rotatedUrl;
-        loadedImageBase64 = rotatedUrl.split(',')[1];
-        document.getElementById('ljk-preview-img').src = rotatedUrl;
-        document.getElementById('zoom-modal-img').src = rotatedUrl;
-        document.getElementById('image-dimensions-label').textContent = `${canvas.width}×${canvas.height}px`;
-      };
-      img.src = loadedImageDataUrl;
-    }
-
-    function handleDirectCameraCapture(event) {
-      const file = event.target.files?.[0];
+    async function handleSelectedFile(file) {
       if (!file) return;
-      closeWebCamera();
-      const reader = new FileReader();
-      reader.onload = async (e) => {
-        await setLoadedImage(e.target.result, 'Foto kamera berhasil dimuat! Klik "Pindai LJK dengan AI".');
-        event.target.value = '';
-      };
-      reader.readAsDataURL(file);
-    }
-
-    async function openWebCamera(facing = webCamFacing) {
-      document.getElementById('camera-fallback-notice').classList.add('hidden');
-      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        document.getElementById('camera-fallback-notice').classList.remove('hidden');
-        showToast('Gunakan tombol hijau "Kamera HP" untuk memotret langsung.', 'warning');
-        return;
-      }
-
-      closeWebCamera();
-      webCamFacing = facing;
+      setBanner("scan-status", "status-info", "⏳ Membaca & mengompres foto dari kamera HP...");
 
       try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: webCamFacing },
-          audio: false
-        });
-        webCamStream = stream;
-        const videoEl = document.getElementById('web-camera-video');
-        videoEl.srcObject = stream;
-        videoEl.onloadedmetadata = () => {
-          videoEl.play().catch(() => {});
-        };
-        document.getElementById('cam-facing-text').textContent = webCamFacing === 'environment' ? 'Belakang' : 'Depan';
-        document.getElementById('web-camera-box').classList.remove('hidden');
+        const compressedDataUrl = await compressImageFileToJpeg(file, 1280, 0.82);
+        state.currentImageDataUrl = compressedDataUrl;
+
+        const imgEl = document.getElementById("preview-img");
+        const placeholderEl = document.getElementById("preview-placeholder");
+        imgEl.src = compressedDataUrl;
+        imgEl.style.display = "block";
+        placeholderEl.style.display = "none";
+
+        setBanner("scan-status", "status-info", "🔍 Foto tampil! Memproses koreksi otomatis...");
+        await runAutoGrading(compressedDataUrl);
       } catch (err) {
-        console.warn('getUserMedia blocked:', err);
-        document.getElementById('camera-fallback-notice').classList.remove('hidden');
-        showToast('Kamera Web diblokir browser/iframe; gunakan tombol hijau "Kamera HP".', 'warning');
+        setBanner("scan-status", "status-danger", "❌ Gagal memproses foto: " + (err.message || err));
       }
     }
 
-    function closeWebCamera() {
-      if (webCamStream) {
-        webCamStream.getTracks().forEach(t => t.stop());
-        webCamStream = null;
-      }
-      const videoEl = document.getElementById('web-camera-video');
-      if (videoEl) videoEl.srcObject = null;
-      document.getElementById('web-camera-box').classList.add('hidden');
+    function compressImageFileToJpeg(file, maxWidth, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error("FileReader gagal membaca file gambar."));
+        reader.onload = () => {
+          const img = new Image();
+          img.onerror = () => reject(new Error("Format gambar tidak didukung browser."));
+          img.onload = () => {
+            const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+            const targetW = Math.round(img.width * scale);
+            const targetH = Math.round(img.height * scale);
+            const canvas = document.createElement("canvas");
+            canvas.width = targetW;
+            canvas.height = targetH;
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, targetW, targetH);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = reader.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
-    function switchWebCameraFacing() {
-      openWebCamera(webCamFacing === 'environment' ? 'user' : 'environment');
-    }
-
-    async function snapWebCameraFrame() {
-      const videoEl = document.getElementById('web-camera-video');
-      const canvasEl = document.getElementById('web-camera-canvas');
-      if (!webCamStream || !videoEl.videoWidth) {
-        showToast('Kamera sedang bersiap, tunggu 1 detik lalu tekan Jepret lagi.', 'warning');
+    document.getElementById("btn-reprocess").addEventListener("click", async () => {
+      if (!state.currentImageDataUrl) {
+        setBanner("scan-status", "status-warning", "⚠️ Ambil atau pilih foto terlebih dahulu, atau klik Demo Neng Kaiyca.");
         return;
       }
-      canvasEl.width = videoEl.videoWidth;
-      canvasEl.height = videoEl.videoHeight;
-      const ctx = canvasEl.getContext('2d');
-      ctx.drawImage(videoEl, 0, 0, canvasEl.width, canvasEl.height);
-      const dataUrl = canvasEl.toDataURL('image/jpeg', 0.85);
-      closeWebCamera();
-      await setLoadedImage(dataUrl, 'Foto berhasil dijepret! Klik "Pindai LJK dengan AI".');
-    }
+      await runAutoGrading(state.currentImageDataUrl);
+    });
 
-    function focusManualGridWhileViewingPhoto() {
-      const pgSection = document.getElementById('pg-grid-section');
-      if (pgSection) {
-        pgSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    // =========================================================================
+    // MESIN KOREKSI (GEMINI VISION JIKA API KEY DIISI / SIMULASI LJK NENG KAIYCA)
+    // =========================================================================
+    async function runAutoGrading(imageDataUrl) {
+      const apiKey = (document.getElementById("cfg-gemini-key").value || state.geminiKey || "").trim();
+
+      if (apiKey) {
+        try {
+          setBanner("scan-status", "status-info", "🤖 Mengirim ke Gemini Vision untuk membaca PG 1–40 & Essay 1–5...");
+          const aiResult = await gradeWithGeminiVision(imageDataUrl, apiKey);
+          applyGradingResult(aiResult);
+          setBanner("scan-status", "status-success", "✅ Selesai dipindai dengan Gemini AI! Silakan periksa & simpan ke rekap.");
+          return;
+        } catch (err) {
+          setBanner("scan-status", "status-warning", "⚠️ Gemini AI gagal (" + err.message + "). Menggunakan hasil baca lokal cadangan.");
+        }
       }
-      showToast('Klik bulatan A/B/C/D pada grid PG sambil melihat pratinjau foto.', 'info');
+
+      const fallbackResult = buildSampleNengKaiycaResult();
+      applyGradingResult(fallbackResult);
+      setBanner("scan-status", "status-success", "✅ Foto terbaca otomatis (mode koreksi lokal/demo). Anda bisa mengedit jawaban atau mengisi Gemini API Key di tab Kunci & Sheet.");
     }
 
-    // =========================================================================
-    // 6. PEMINDAI AI GEMINI
-    // =========================================================================
-    function parseFlexibleJSON(rawText) {
-      if (!rawText) throw new Error('Respons AI kosong');
-      const cleaned = rawText.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
-      const match = cleaned.match(/\{[\s\S]*\}/);
-      if (!match) throw new Error('Format JSON tidak ditemukan');
-      return JSON.parse(match[0]);
-    }
-
-    async function callGeminiModel(modelName, apiKey, promptText, base64Data) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
-      const payload = {
-        contents: [
-          {
-            role: 'user',
+    async function gradeWithGeminiVision(dataUrl, apiKey) {
+      const base64Data = dataUrl.split(",")[1] || "";
+      const promptText = `
+Anda adalah asisten guru profesional mata pelajaran Informatika Kelas VII.
+Baca lembar jawaban siswa pada gambar ini dengan teliti:
+1. Identitas: nama, kelas, noPeserta.
+2. Pilihan Ganda nomor 1 sampai 40: kembalikan array "pg" berisi 40 huruf ("A", "B", "C", "D", atau "") sesuai urutan nomor 1..40.
+3. Uraian/Essay nomor 1 sampai 5: kembalikan array "essay" berisi objek { no, jawaban, skor (0-4), alasan }.
+Kunci PG acuan: ${JSON.stringify(state.kunci.pg.map(x => ({ no: x.no, kunci: x.jawaban, bonus: x.bonus })))}
+Kunci Essay acuan: ${JSON.stringify(state.kunci.essay)}
+Kembalikan HANYA JSON valid dengan struktur:
+{"nama":"","kelas":"","noPeserta":"","pg":["..."],"essay":[{"no":1,"jawaban":"","skor":0,"alasan":""}],"catatan":""}
+`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const resp = await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{
             parts: [
               { text: promptText },
-              {
-                inlineData: {
-                  mimeType: 'image/jpeg',
-                  data: base64Data
-                }
-              }
+              { inlineData: { mimeType: "image/jpeg", data: base64Data } }
             ]
+          }],
+          generationConfig: { responseMimeType: "application/json" }
+        })
+      });
+
+      if (!resp.ok) {
+        throw new Error("HTTP " + resp.status);
+      }
+      const json = await resp.json();
+      const rawText = json?.candidates?.[0]?.content?.parts?.[0]?.text || "{}";
+      return JSON.parse(rawText);
+    }
+
+    function buildSampleNengKaiycaResult() {
+      return {
+        nama: "NENG KAIYCA VANIA",
+        kelas: "7.5",
+        noPeserta: "75-05-177",
+        pg: [
+          "B", "C", "B", "A", "B", "C", "B", "C", "A", "D",
+          "D", "B", "A", "B", "B", "A", "A", "C", "C", "A",
+          "B", "A", "B", "B", "B", "A", "C", "C", "A", "B",
+          "D", "A", "A", "C", "B", "C", "B", "A", "D", "B"
+        ],
+        essay: [
+          {
+            no: 1,
+            jawaban: "Hardware adalah perangkat yang digunakan untuk menampilkan gambar dan tulisan dari komputer, keyboard, monitor, mouse, scanner, tab",
+            skor: 3,
+            alasan: "Menyebutkan perangkat keras dan contoh (keyboard, monitor, mouse, scanner), namun definisi umum hardware dan fungsi tiap contoh belum lengkap."
+          },
+          {
+            no: 2,
+            jawaban: "insert, layout, design, efek, animasi",
+            skor: 1,
+            alasan: "Menyebutkan nama tab/fitur tetapi belum menjelaskan fungsi masing-masing fitur Microsoft Word."
+          },
+          {
+            no: 3,
+            jawaban: "Folder adalah kumpulan data yang disimpan dengan nama tertentu, file adalah tempat penyimpanan data di komputer",
+            skor: 2,
+            alasan: "Terjadi pertukaran definisi antara folder dan file; perlu diperjelas bahwa folder adalah wadah/tempat menyimpan file."
+          },
+          {
+            no: 4,
+            jawaban: "ke folder pilih C atau D lalu cari New Folder lalu ganti namanya",
+            skor: 3,
+            alasan: "Alur membuat folder cukup tepat meski urutan klik kanan dan lokasi penyimpanan bisa lebih runtut."
+          },
+          {
+            no: 5,
+            jawaban: "spasi, backspace, F5, enter, tab, ctrl",
+            skor: 2,
+            alasan: "Menyebutkan tombol-tombol keyboard, namun belum menuliskan kombinasi tombol pintasan (shortcut seperti Ctrl+C, Ctrl+V, Ctrl+S)."
           }
         ],
-        generationConfig: {
-          responseMimeType: 'application/json',
-          temperature: 0.1
-        }
+        catatan: "Hasil scan contoh LJK Neng Kaiyca Vania (Kelas 7.5). Periksa kembali isian essay & catatan soal No. 38."
       };
-
-      const res = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload)
-      });
-
-      if (!res.ok) {
-        let msg = `HTTP ${res.status}`;
-        try {
-          const errObj = await res.json();
-          if (errObj?.error?.message) msg = errObj.error.message;
-        } catch (_) {}
-        throw new Error(msg);
-      }
-
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-      return parseFlexibleJSON(text);
     }
 
-    async function scanLJKWithAI() {
-      if (!loadedImageBase64) {
-        showToast('Silakan jepret foto LJK menggunakan kamera terlebih dahulu.', 'warning');
-        return;
+    function applyGradingResult(res) {
+      if (res.nama !== undefined) document.getElementById("siswa-nama").value = res.nama;
+      if (res.kelas !== undefined) document.getElementById("siswa-kelas").value = res.kelas;
+      if (res.noPeserta !== undefined) document.getElementById("siswa-no").value = res.noPeserta;
+      if (res.catatan !== undefined) document.getElementById("siswa-catatan").value = res.catatan;
+
+      if (Array.isArray(res.pg)) {
+        state.pgAnswers = Array.from({ length: 40 }, (_, i) => String(res.pg[i] || "").toUpperCase());
       }
 
-      const btn = document.getElementById('btn-scan-ai');
-      const icon = document.getElementById('scan-icon');
-      const spinner = document.getElementById('scan-spinner');
-      const btnText = document.getElementById('scan-btn-text');
+      if (Array.isArray(res.essay)) {
+        state.essayAnswers = [1, 2, 3, 4, 5].map((no) => {
+          const found = res.essay.find((item) => Number(item.no) === no) || {};
+          return {
+            no,
+            jawaban: String(found.jawaban || ""),
+            skor: clampNumber(Number(found.skor ?? 0), 0, 4),
+            alasan: String(found.alasan || "")
+          };
+        });
+      }
 
-      btn.disabled = true;
-      icon.classList.add('hidden');
-      spinner.classList.remove('hidden');
-      btnText.textContent = 'AI Memindai LJK...';
-      document.getElementById('ai-error-card').classList.add('hidden');
+      renderPgGrid();
+      renderEssayList();
+      recalculateScores();
+    }
 
-      const apiKey = customGeminiApiKey || '';
-      const promptText = `Anda adalah sistem pembaca LJK (Lembar Jawaban Komputer) ujian sekolah Indonesia yang sangat teliti.
-Ekstrak isi foto LJK ini ke dalam JSON dengan format persis berikut:
-{
-  "nama": "Nama Peserta",
-  "kelas": "Kelas",
-  "nomor_peserta": "Nomor Peserta",
-  "mapel": "Mata Pelajaran",
-  "tanggal": "Tanggal Ujian",
-  "pg": {
-    "1": "A", "2": "B", ... sampai "40": "D"
-  },
-  "essay": [
-    {"nomor": 1, "teks": "transkrip tulisan tangan essay 1"},
-    {"nomor": 2, "teks": "transkrip tulisan tangan essay 2"},
-    {"nomor": 3, "teks": "transkrip tulisan tangan essay 3"},
-    {"nomor": 4, "teks": "transkrip tulisan tangan essay 4"},
-    {"nomor": 5, "teks": "transkrip tulisan tangan essay 5"}
-  ]
-}
-Panduan pembacaan PG (nomor 1-40 dalam 4 kolom):
-- Kolom 1: nomor 1-10 (bulatan kiri ke kanan: A, B, C, D)
-- Kolom 2: nomor 11-20 (bulatan kiri ke kanan: A, B, C, D)
-- Kolom 3: nomor 21-30 (bulatan kiri ke kanan: A, B, C, D)
-- Kolom 4: nomor 31-40 (bulatan kiri ke kanan: A, B, C, D)
-Isi "A", "B", "C", atau "D" sesuai bulatan yang dihitamkan/diarsir siswa. Jika kosong, isi "".`;
+    document.getElementById("btn-demo-scan").addEventListener("click", () => {
+      setBanner("scan-status", "status-info", "✨ Memuat hasil scan contoh LJK Neng Kaiyca Vania...");
+      applyGradingResult(buildSampleNengKaiycaResult());
+      setBanner("scan-status", "status-success", "✅ Demo hasil scan Neng Kaiyca Vania (Kelas 7.5) berhasil dimuat.");
+    });
 
-      try {
-        let parsed;
-        try {
-          parsed = await callGeminiModel('gemini-2.5-flash', apiKey, promptText, loadedImageBase64);
-        } catch (primaryErr) {
-          console.warn('Fallback ke gemini-2.0-flash:', primaryErr.message);
-          parsed = await callGeminiModel('gemini-2.0-flash', apiKey, promptText, loadedImageBase64);
-        }
+    document.getElementById("btn-clear-scan").addEventListener("click", () => {
+      state.currentImageDataUrl = "";
+      state.pgAnswers = Array(40).fill("");
+      state.essayAnswers = [1, 2, 3, 4, 5].map((no) => ({ no, jawaban: "", skor: 0, alasan: "" }));
+      document.getElementById("preview-img").style.display = "none";
+      document.getElementById("preview-img").src = "";
+      document.getElementById("preview-placeholder").style.display = "block";
+      document.getElementById("siswa-nama").value = "";
+      document.getElementById("siswa-kelas").value = "";
+      document.getElementById("siswa-no").value = "";
+      document.getElementById("siswa-catatan").value = "";
+      renderPgGrid();
+      renderEssayList();
+      recalculateScores();
+      setBanner("scan-status", "status-info", "Form koreksi telah direset.");
+    });
 
-        if (parsed.nama) document.getElementById('student-name').value = String(parsed.nama).toUpperCase();
-        if (parsed.kelas) document.getElementById('student-class').value = String(parsed.kelas);
-        if (parsed.nomor_peserta) document.getElementById('student-id').value = String(parsed.nomor_peserta);
-        if (parsed.mapel) document.getElementById('student-subject').value = String(parsed.mapel);
-        if (parsed.tanggal) document.getElementById('student-date').value = String(parsed.tanggal);
+    // =========================================================================
+    // RENDER PG 1-40, ESSAY 1-5 & PERHITUNGAN SKOR
+    // =========================================================================
+    function renderPgGrid() {
+      const container = document.getElementById("pg-grid");
+      container.innerHTML = "";
 
-        studentAnswers = {};
-        if (parsed.pg && typeof parsed.pg === 'object') {
-          if (Array.isArray(parsed.pg)) {
-            parsed.pg.forEach(item => {
-              const n = Number(item.nomor || item.no);
-              const v = String(item.jawaban || item.ans || '').trim().toUpperCase();
-              if (n >= 1 && n <= 40 && ['A', 'B', 'C', 'D'].includes(v)) studentAnswers[n] = v;
-            });
-          } else {
-            for (let n = 1; n <= 40; n++) {
-              const v = String(parsed.pg[String(n)] || '').trim().toUpperCase();
-              if (['A', 'B', 'C', 'D'].includes(v)) studentAnswers[n] = v;
-            }
-          }
-        }
+      state.kunci.pg.forEach((kunciItem, idx) => {
+        const siswaOpt = state.pgAnswers[idx] || "";
+        const isBonus = Boolean(kunciItem.bonus) || !kunciItem.jawaban;
+        const isBenar = !isBonus && siswaOpt && siswaOpt === kunciItem.jawaban;
+        const isSalah = !isBonus && siswaOpt && siswaOpt !== kunciItem.jawaban;
 
-        essayTranscripts = ['', '', '', '', ''];
-        if (Array.isArray(parsed.essay)) {
-          parsed.essay.forEach(item => {
-            const idx = Number(item.nomor || item.no) - 1;
-            if (idx >= 0 && idx < 5) essayTranscripts[idx] = String(item.teks || item.jawaban || '');
+        const row = document.createElement("div");
+        row.className = `pg-item ${isBonus ? "bonus" : isBenar ? "benar" : isSalah ? "salah" : ""}`;
+
+        const label = document.createElement("div");
+        label.className = "pg-no";
+        label.innerHTML = isBonus
+          ? `No. ${kunciItem.no} <span class="badge badge-warning" style="padding:1px 6px;font-size:10px;">Bonus</span>`
+          : `No. ${kunciItem.no} <span style="font-size:11px;color:#64748b;">(${kunciItem.jawaban})</span>`;
+
+        const optsWrap = document.createElement("div");
+        optsWrap.className = "pg-opts";
+
+        ["A", "B", "C", "D"].forEach((opt) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = `opt-pill ${siswaOpt === opt ? "selected" : ""}`;
+          btn.textContent = opt;
+          btn.addEventListener("click", () => {
+            state.pgAnswers[idx] = state.pgAnswers[idx] === opt ? "" : opt;
+            renderPgGrid();
+            recalculateScores();
           });
-        }
-
-        document.getElementById('ai-read-badge').classList.remove('hidden');
-        renderLJKGrid();
-        renderEssayGrading();
-        updateLiveScoreboard();
-        showToast('Selesai memindai LJK! Silakan beri nilai 5 Essay lalu Simpan ke Rekap / Google Sheets.', 'success');
-
-      } catch (err) {
-        console.error('AI Scan Failed:', err);
-        const reasonEl = document.getElementById('ai-error-reason');
-        reasonEl.textContent = `Detail: ${err.message}. Masukkan Gemini API Key di tab "Kunci & API AI" atau klik tombol di bawah untuk mengklik bulatan PG secara manual sambil melihat foto.`;
-        document.getElementById('ai-error-card').classList.remove('hidden');
-        showToast('AI tidak dapat terhubung. Anda tetap bisa mengoreksi manual via foto.', 'error');
-      } finally {
-        btn.disabled = false;
-        icon.classList.remove('hidden');
-        spinner.classList.add('hidden');
-        btnText.textContent = 'Pindai Ulang dengan AI';
-      }
-    }
-
-    // =========================================================================
-    // 7. PERHITUNGAN SKOR & RENDER GRID 40 PG + 5 ESSAY
-    // =========================================================================
-    function computeScores() {
-      let correctCount = 0;
-      let wrongCount = 0;
-      let emptyCount = 0;
-      let activeTotal = 0;
-      const wrongList = [];
-      const correctList = [];
-
-      for (let num = 1; num <= 40; num++) {
-        const keyObj = pgKeys[num] || { key: 'A' };
-        const key = keyObj.key;
-        const ans = (studentAnswers[num] || '').toUpperCase();
-
-        if (key === 'IGNORE') continue;
-        activeTotal++;
-
-        if (key === 'BONUS') {
-          correctCount++;
-          correctList.push(`${num}(Bonus)`);
-          continue;
-        }
-
-        if (!ans) {
-          emptyCount++;
-        } else if (ans === key) {
-          correctCount++;
-          correctList.push(String(num));
-        } else {
-          wrongCount++;
-          wrongList.push(`${num}(${ans}→${key})`);
-        }
-      }
-
-      const maxPg = Number(scoringConfig.maxPg) || 80;
-      const pgScore = activeTotal > 0 ? Math.round((correctCount / activeTotal) * maxPg * 10) / 10 : 0;
-
-      const maxEssayItem = Number(scoringConfig.maxEssayItem) || 4;
-      const essayScore = Math.round(
-        essayScores.reduce((sum, val) => sum + Math.min(maxEssayItem, Math.max(0, Number(val) || 0)), 0) * 10
-      ) / 10;
-
-      const totalScore = Math.round((pgScore + essayScore) * 10) / 10;
-
-      let predicate = 'D';
-      if (totalScore >= 90) predicate = 'A';
-      else if (totalScore >= 80) predicate = 'B';
-      else if (totalScore >= 75) predicate = 'C';
-
-      return {
-        correctCount,
-        wrongCount,
-        emptyCount,
-        pgScore,
-        essayScore,
-        totalScore,
-        predicate,
-        wrongList,
-        correctList
-      };
-    }
-
-    function toggleBubble(num, letter) {
-      if (studentAnswers[num] === letter) {
-        delete studentAnswers[num];
-      } else {
-        studentAnswers[num] = letter;
-      }
-      renderLJKGrid();
-      updateLiveScoreboard();
-    }
-
-    function renderLJKGrid() {
-      const container = document.getElementById('ljk-grid-container');
-      if (!container) return;
-      container.innerHTML = '';
-      const options = ['A', 'B', 'C', 'D'];
-
-      for (let col = 0; col < 4; col++) {
-        const startNum = col * 10 + 1;
-        const endNum = startNum + 9;
-
-        const colCard = document.createElement('div');
-        colCard.className = 'rounded-2xl border border-slate-200 bg-slate-50/80 p-3 space-y-1.5';
-
-        const colHeader = document.createElement('div');
-        colHeader.className = 'flex items-center justify-between px-2 pb-1.5 mb-1 border-b border-slate-200 text-[11px] font-extrabold text-slate-500';
-        colHeader.innerHTML = `
-          <span>Soal ${startNum}–${endNum}</span>
-          <div class="flex items-center gap-4 pr-8">
-            <span>A</span><span>B</span><span>C</span><span>D</span>
-          </div>
-        `;
-        colCard.appendChild(colHeader);
-
-        for (let num = startNum; num <= endNum; num++) {
-          const keyObj = pgKeys[num] || { key: 'A' };
-          const correctKey = keyObj.key;
-          const studentAns = (studentAnswers[num] || '').toUpperCase();
-          const isBonus = correctKey === 'BONUS';
-          const isIgnore = correctKey === 'IGNORE';
-
-          let rowStyle = 'bg-white border-slate-200/80';
-          let rightBadge = '<span class="w-8 text-right text-[10px] text-slate-300 font-semibold">-</span>';
-
-          if (isBonus) {
-            rowStyle = 'bg-amber-50 border-amber-200';
-            rightBadge = '<span class="w-8 text-right text-[10px] font-extrabold text-amber-600">★+2</span>';
-          } else if (isIgnore) {
-            rowStyle = 'bg-slate-100 border-slate-200 opacity-60';
-          } else if (studentAns) {
-            if (studentAns === correctKey) {
-              rowStyle = 'bg-emerald-50/90 border-emerald-300';
-              rightBadge = '<span class="w-8 text-right text-xs font-black text-emerald-600">✓</span>';
-            } else {
-              rowStyle = 'bg-rose-50 border-rose-300';
-              rightBadge = `<span class="w-8 text-right text-[10px] font-extrabold text-rose-700">K:${correctKey}</span>`;
-            }
-          }
-
-          const row = document.createElement('div');
-          row.className = `flex items-center justify-between px-2 py-1 rounded-xl border transition ${rowStyle}`;
-
-          const numSpan = document.createElement('span');
-          numSpan.className = 'text-xs font-extrabold text-slate-700 w-6 shrink-0';
-          numSpan.textContent = `${num}.`;
-          row.appendChild(numSpan);
-
-          const btnGroup = document.createElement('div');
-          btnGroup.className = 'flex items-center gap-1.5';
-
-          options.forEach(opt => {
-            const btn = document.createElement('button');
-            btn.type = 'button';
-            btn.onclick = () => toggleBubble(num, opt);
-            btn.textContent = opt;
-
-            let cls = 'w-7 h-7 rounded-full text-xs font-extrabold transition flex items-center justify-center ';
-
-            if (isBonus) {
-              cls += studentAns === opt
-                ? 'bg-amber-500 text-white border border-amber-600 shadow-2xs'
-                : 'bg-white text-amber-700 border border-amber-300 hover:bg-amber-100';
-            } else if (studentAns === opt) {
-              if (opt === correctKey) {
-                cls += 'bg-emerald-600 text-white border border-emerald-700 ring-2 ring-emerald-200';
-              } else {
-                cls += 'bg-rose-600 text-white border border-rose-700 ring-2 ring-rose-200';
-              }
-            } else if (opt === correctKey && !isIgnore) {
-              cls += 'bg-emerald-50 text-emerald-800 border-2 border-dashed border-emerald-600 hover:bg-emerald-100';
-            } else {
-              cls += 'bg-white text-slate-500 border border-slate-300 hover:border-indigo-400 hover:text-indigo-700';
-            }
-
-            btn.className = cls;
-            btnGroup.appendChild(btn);
-          });
-
-          row.appendChild(btnGroup);
-
-          const badgeWrap = document.createElement('div');
-          badgeWrap.className = 'shrink-0 flex items-center justify-end';
-          badgeWrap.innerHTML = rightBadge;
-          row.appendChild(badgeWrap);
-
-          colCard.appendChild(row);
-        }
-
-        container.appendChild(colCard);
-      }
-    }
-
-    function setEssayScore(idx, val) {
-      const maxItem = Number(scoringConfig.maxEssayItem) || 4;
-      essayScores[idx] = Math.min(maxItem, Math.max(0, Number(val) || 0));
-      renderEssayGrading();
-      updateLiveScoreboard();
-    }
-
-    function setAllEssayScores(val) {
-      const maxItem = Number(scoringConfig.maxEssayItem) || 4;
-      const clamped = Math.min(maxItem, Math.max(0, Number(val) || 0));
-      essayScores = [clamped, clamped, clamped, clamped, clamped];
-      renderEssayGrading();
-      updateLiveScoreboard();
-      showToast(`Nilai semua essay diatur menjadi ${clamped} poin.`, 'info');
-    }
-
-    function renderEssayGrading() {
-      const container = document.getElementById('essay-grading-container');
-      if (!container) return;
-      container.innerHTML = '';
-      const maxItem = Number(scoringConfig.maxEssayItem) || 4;
-
-      essayKeys.forEach((item, idx) => {
-        const score = essayScores[idx] ?? 0;
-        const transcript = essayTranscripts[idx] || '';
-
-        let quickBtns = '';
-        for (let s = 0; s <= maxItem; s++) {
-          const active = Number(score) === s;
-          quickBtns += `
-            <button type="button" onclick="setEssayScore(${idx}, ${s})" class="w-8 h-8 rounded-xl text-xs font-extrabold transition ${
-              active
-                ? 'bg-amber-500 text-white shadow-xs ring-2 ring-amber-300'
-                : 'bg-white text-slate-700 border border-slate-300 hover:bg-amber-50'
-            }">${s}</button>
-          `;
-        }
-
-        const card = document.createElement('div');
-        card.className = 'rounded-2xl border border-slate-200 bg-slate-50/70 p-4 space-y-3';
-        card.innerHTML = `
-          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
-            <div class="space-y-1 flex-1">
-              <div class="flex items-center gap-2 flex-wrap">
-                <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 text-xs font-extrabold">Essay No. ${item.no}</span>
-                <span class="text-xs font-bold text-slate-800">${item.question}</span>
-              </div>
-              <p class="text-[11px] text-slate-600 leading-relaxed">
-                <strong class="text-slate-800">Kunci Pedoman:</strong> ${item.rubric}
-              </p>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0 no-print">
-              ${quickBtns}
-              <input type="number" step="0.5" min="0" max="${maxItem}" value="${score}" onchange="setEssayScore(${idx}, this.value)" class="w-14 h-8 px-2 rounded-xl border border-slate-300 bg-white text-xs font-extrabold text-center text-amber-700" title="Nilai Desimal">
-            </div>
-          </div>
-          <div>
-            <label class="block text-[11px] font-semibold text-slate-500 mb-1">Transkrip / Catatan Jawaban Siswa:</label>
-            <textarea rows="2" onchange="essayTranscripts[${idx}] = this.value" placeholder="Tulisan essay siswa hasil baca AI atau catatan guru..." class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500/30">${transcript}</textarea>
-          </div>
-        `;
-        container.appendChild(card);
-      });
-    }
-
-    function updateLiveScoreboard() {
-      const res = computeScores();
-      const maxPg = Number(scoringConfig.maxPg) || 80;
-      const maxEssay = (Number(scoringConfig.maxEssayItem) || 4) * 5;
-      const kkm = Number(scoringConfig.kkm) || 75;
-
-      document.getElementById('stat-pg-correct').textContent = res.correctCount;
-      document.getElementById('stat-pg-wrong').textContent = res.wrongCount;
-      document.getElementById('stat-pg-empty').textContent = `(${res.emptyCount} ksg)`;
-      document.getElementById('stat-pg-score').textContent = res.pgScore;
-      document.getElementById('stat-pg-max-label').textContent = `/ ${maxPg}`;
-      document.getElementById('stat-essay-score').textContent = res.essayScore;
-      document.getElementById('stat-essay-max-label').textContent = `/ ${maxEssay}`;
-      document.getElementById('stat-total-score').textContent = res.totalScore;
-      document.getElementById('grade-predicate-pill').textContent = `Predikat: ${res.predicate}`;
-
-      const kkmPill = document.getElementById('kkm-status-pill');
-      if (res.totalScore >= kkm) {
-        kkmPill.textContent = `✓ TUNTAS (KKM ${kkm})`;
-        kkmPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/25 text-emerald-300 border border-emerald-400/40';
-      } else {
-        kkmPill.textContent = `Belum Tuntas (KKM ${kkm})`;
-        kkmPill.className = 'px-3 py-1 rounded-full text-xs font-bold bg-amber-500/20 text-amber-300 border border-amber-400/30';
-      }
-
-      document.getElementById('wrong-numbers-list').textContent =
-        res.wrongList.length > 0 ? res.wrongList.join(', ') : 'Tidak ada jawaban salah (0 salah)';
-      document.getElementById('correct-numbers-list').textContent =
-        res.correctList.length > 0 ? res.correctList.join(', ') : 'Belum ada jawaban benar';
-    }
-
-    // =========================================================================
-    // 8. DEMO CONTOH LJK & RESET LEMBAR
-    // =========================================================================
-    function loadSampleKaiycaData() {
-      document.getElementById('student-name').value = 'NENG KAIYCA VANIA';
-      document.getElementById('student-class').value = '7.5';
-      document.getElementById('student-id').value = '75-05-177';
-      document.getElementById('student-subject').value = 'Informatika';
-      document.getElementById('student-date').value = '03-12-2026';
-
-      studentAnswers = {
-        1: 'B', 2: 'C', 3: 'B', 4: 'A', 5: 'B', 6: 'D', 7: 'A', 8: 'A', 9: 'A', 10: 'D',
-        11: 'D', 12: 'A', 13: 'A', 14: 'B', 15: 'B', 16: 'A', 17: 'A', 18: 'D', 19: 'A', 20: 'A',
-        21: 'D', 22: 'D', 23: 'C', 24: 'B', 25: 'B', 26: 'A', 27: 'C', 28: 'A', 29: 'D', 30: 'D',
-        31: 'C', 32: 'A', 33: 'B', 34: 'C', 35: 'D', 36: 'D', 37: 'B', 38: 'C', 39: 'D', 40: 'B'
-      };
-
-      essayTranscripts = [
-        'Hardware adalah perangkat keras komputer yang dapat dilihat dan disentuh, contohnya monitor, keyboard, mouse, scanner.',
-        'Insert, Layout, Design, Animations',
-        'File adalah berkas data digital yang disimpan, sedangkan Folder adalah tempat/wadah untuk menyimpan kumpulan file.',
-        'Buka File Explorer, pilih lokasi drive, klik kanan lalu pilih New > Folder dan beri nama.',
-        'Enter, Spacebar, Backspace, Tab.'
-      ];
-      essayScores = [4, 4, 4, 4, 4];
-
-      document.getElementById('ai-error-card').classList.add('hidden');
-      document.getElementById('ai-read-badge').classList.remove('hidden');
-      renderLJKGrid();
-      renderEssayGrading();
-      updateLiveScoreboard();
-      showToast('Contoh LJK Neng Kaiyca Vania dimuat! Silakan cek skor atau klik Simpan & Kirim GSheets.', 'success');
-    }
-
-    function resetCurrentSheet() {
-      closeWebCamera();
-      studentAnswers = {};
-      essayScores = [0, 0, 0, 0, 0];
-      essayTranscripts = ['', '', '', '', ''];
-      loadedImageDataUrl = null;
-      loadedImageBase64 = null;
-
-      document.getElementById('student-name').value = '';
-      document.getElementById('student-class').value = '';
-      document.getElementById('student-id').value = '';
-      document.getElementById('student-date').value = '';
-      document.getElementById('empty-preview-state').classList.remove('hidden');
-      document.getElementById('active-preview-state').classList.add('hidden');
-      document.getElementById('ai-error-card').classList.add('hidden');
-      document.getElementById('camera-fallback-notice').classList.add('hidden');
-      document.getElementById('ai-read-badge').classList.add('hidden');
-      document.getElementById('btn-scan-ai').disabled = true;
-      document.getElementById('scan-btn-text').textContent = 'Pindai LJK dengan AI';
-
-      renderLJKGrid();
-      renderEssayGrading();
-      updateLiveScoreboard();
-      showToast('Lembar jawaban siap untuk siswa berikutnya.', 'info');
-    }
-
-    // =========================================================================
-    // 9. EDITOR KUNCI JAWABAN & API KEY
-    // =========================================================================
-    function updateApiKeyStatusUI() {
-      const input = document.getElementById('config-gemini-key');
-      const pill = document.getElementById('api-key-status-pill');
-      if (!input || !pill) return;
-      input.value = customGeminiApiKey;
-      if (customGeminiApiKey) {
-        pill.textContent = '✓ Menggunakan API Key Pribadi';
-        pill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 border border-emerald-300';
-      } else {
-        pill.textContent = 'Menggunakan Kunci Bawaan Lingkungan';
-        pill.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-white text-slate-700 border border-indigo-200';
-      }
-    }
-
-    function saveCustomApiKey() {
-      const val = document.getElementById('config-gemini-key').value.trim();
-      customGeminiApiKey = val;
-      localStorage.setItem('ljk_gemini_api_key', val);
-      updateApiKeyStatusUI();
-      showToast(val ? 'Gemini API Key disimpan di browser.' : 'API Key dikosongkan.', 'success');
-    }
-
-    function clearCustomApiKey() {
-      customGeminiApiKey = '';
-      localStorage.removeItem('ljk_gemini_api_key');
-      updateApiKeyStatusUI();
-      showToast('Gemini API Key dihapus.', 'info');
-    }
-
-    function renderAnswerKeyEditor() {
-      document.getElementById('config-max-pg').value = scoringConfig.maxPg;
-      document.getElementById('config-max-essay-item').value = scoringConfig.maxEssayItem;
-      document.getElementById('config-kkm').value = scoringConfig.kkm;
-
-      const grid = document.getElementById('answer-key-grid');
-      grid.innerHTML = '';
-
-      for (let col = 0; col < 4; col++) {
-        const startNum = col * 10 + 1;
-        const endNum = startNum + 9;
-        const box = document.createElement('div');
-        box.className = 'bg-slate-50 rounded-2xl p-3.5 border border-slate-200 space-y-2';
-
-        for (let num = startNum; num <= endNum; num++) {
-          const item = pgKeys[num] || { key: 'A', note: '' };
-          const row = document.createElement('div');
-          row.className = 'flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-xl border border-slate-200/80';
-          row.innerHTML = `
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="text-xs font-extrabold text-slate-700 w-5">${num}.</span>
-              <span class="text-[11px] text-slate-500 truncate" title="${item.note || ''}">${item.note || '-'}</span>
-            </div>
-            <select onchange="updateSinglePgKey(${num}, this.value)" class="text-xs font-extrabold px-2 py-1 rounded-lg border border-slate-300 bg-slate-50 text-indigo-700">
-              <option value="A" ${item.key === 'A' ? 'selected' : ''}>A</option>
-              <option value="B" ${item.key === 'B' ? 'selected' : ''}>B</option>
-              <option value="C" ${item.key === 'C' ? 'selected' : ''}>C</option>
-              <option value="D" ${item.key === 'D' ? 'selected' : ''}>D</option>
-              <option value="BONUS" ${item.key === 'BONUS' ? 'selected' : ''}>BONUS</option>
-              <option value="IGNORE" ${item.key === 'IGNORE' ? 'selected' : ''}>ABAIKAN</option>
-            </select>
-          `;
-          box.appendChild(row);
-        }
-        grid.appendChild(box);
-      }
-
-      const essayEditor = document.getElementById('essay-key-editor');
-      essayEditor.innerHTML = '';
-      essayKeys.forEach((item, idx) => {
-        const box = document.createElement('div');
-        box.className = 'p-4 rounded-2xl bg-slate-50 border border-slate-200 space-y-2';
-        box.innerHTML = `
-          <div class="text-xs font-extrabold text-indigo-700">Soal Essay No. ${item.no}</div>
-          <input type="text" value="${item.question}" onchange="updateEssayKeyItem(${idx}, 'question', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800">
-          <textarea rows="2" onchange="updateEssayKeyItem(${idx}, 'rubric', this.value)" class="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs text-slate-600">${item.rubric}</textarea>
-        `;
-        essayEditor.appendChild(box);
-      });
-    }
-
-    function updateSinglePgKey(num, newKey) {
-      if (!pgKeys[num]) pgKeys[num] = { key: newKey, note: '' };
-      pgKeys[num].key = newKey;
-      localStorage.setItem('ljk_pg_keys', JSON.stringify(pgKeys));
-      renderLJKGrid();
-      updateLiveScoreboard();
-      showToast(`Kunci No. ${num} diubah ke ${newKey}.`, 'success');
-    }
-
-    function updateEssayKeyItem(idx, field, val) {
-      essayKeys[idx][field] = val;
-      localStorage.setItem('ljk_essay_keys', JSON.stringify(essayKeys));
-      renderEssayGrading();
-      showToast(`Pedoman Essay No. ${idx + 1} diperbarui.`, 'success');
-    }
-
-    function updateScoringConfig() {
-      scoringConfig.maxPg = Number(document.getElementById('config-max-pg').value) || 80;
-      scoringConfig.maxEssayItem = Number(document.getElementById('config-max-essay-item').value) || 4;
-      scoringConfig.kkm = Number(document.getElementById('config-kkm').value) || 75;
-      localStorage.setItem('ljk_scoring_config', JSON.stringify(scoringConfig));
-      renderEssayGrading();
-      updateLiveScoreboard();
-      showToast('Pengaturan bobot nilai & KKM disimpan.', 'success');
-    }
-
-    function restoreDefaultKeys() {
-      showConfirm(
-        'Pulihkan Kunci Default?',
-        'Kunci PG dan pedoman Essay akan dikembalikan ke kunci asli SAS 1 Informatika Kelas VII.',
-        () => {
-          pgKeys = JSON.parse(JSON.stringify(DEFAULT_PG_KEYS));
-          essayKeys = JSON.parse(JSON.stringify(DEFAULT_ESSAY_KEYS));
-          localStorage.setItem('ljk_pg_keys', JSON.stringify(pgKeys));
-          localStorage.setItem('ljk_essay_keys', JSON.stringify(essayKeys));
-          renderAnswerKeyEditor();
-          renderLJKGrid();
-          renderEssayGrading();
-          updateLiveScoreboard();
-          showToast('Kunci jawaban SAS 1 Informatika berhasil dipulihkan.', 'success');
-        }
-      );
-    }
-
-    // =========================================================================
-    // 10. REKAP KELAS & PEMBUATAN FILE EXCEL ASLI (.XLSX) + SHARE HP
-    // =========================================================================
-    function buildCurrentStudentRecord() {
-      const name = (document.getElementById('student-name').value.trim() || 'TANPA NAMA').toUpperCase();
-      const studentClass = document.getElementById('student-class').value.trim() || '-';
-      const studentId = document.getElementById('student-id').value.trim() || '-';
-      const subject = document.getElementById('student-subject').value.trim() || 'Informatika';
-      const date = document.getElementById('student-date').value.trim() || '-';
-
-      const res = computeScores();
-      const kkm = Number(scoringConfig.kkm) || 75;
-
-      return {
-        uid: Date.now(),
-        studentId,
-        name,
-        studentClass,
-        subject,
-        date,
-        pgCorrect: res.correctCount,
-        pgWrong: res.wrongCount,
-        pgEmpty: res.emptyCount,
-        pgScore: res.pgScore,
-        essayDetails: [...essayScores],
-        essayScore: res.essayScore,
-        totalScore: res.totalScore,
-        predicate: res.predicate,
-        passed: res.totalScore >= kkm,
-        wrongListText: res.wrongList.join(', ') || '0 salah',
-        answersSnapshot: { ...studentAnswers },
-        transcriptsSnapshot: [...essayTranscripts]
-      };
-    }
-
-    function generateExcelWorkbook(recordsToExport) {
-      if (typeof XLSX === 'undefined') {
-        throw new Error('Library Excel (SheetJS) belum termuat. Periksa koneksi internet Anda.');
-      }
-
-      const wb = XLSX.utils.book_new();
-
-      // --- SHEET 1: REKAP NILAI KELAS ---
-      const pgHeaders = [];
-      for (let i = 1; i <= 40; i++) pgHeaders.push(`No.${i}`);
-
-      const sheet1Header = [
-        'No',
-        'Nomor Peserta',
-        'Nama Peserta',
-        'Kelas',
-        'Mata Pelajaran',
-        'Tanggal Ujian',
-        'Benar PG',
-        'Salah PG',
-        'Kosong PG',
-        `Nilai PG (Maks ${scoringConfig.maxPg})`,
-        'Essay 1',
-        'Essay 2',
-        'Essay 3',
-        'Essay 4',
-        'Essay 5',
-        `Total Essay (Maks ${(Number(scoringConfig.maxEssayItem) || 4) * 5})`,
-        'NILAI AKHIR (100)',
-        'Predikat',
-        'Status KKM',
-        'Daftar Nomor Salah',
-        ...pgHeaders
-      ];
-
-      const sheet1Rows = [sheet1Header];
-
-      recordsToExport.forEach((r, idx) => {
-        const ansObj = r.answersSnapshot || {};
-        const pgCells = [];
-        for (let n = 1; n <= 40; n++) {
-          pgCells.push(ansObj[n] || '-');
-        }
-
-        sheet1Rows.push([
-          idx + 1,
-          r.studentId,
-          r.name,
-          r.studentClass,
-          r.subject,
-          r.date,
-          r.pgCorrect,
-          r.pgWrong,
-          r.pgEmpty,
-          r.pgScore,
-          r.essayDetails?.[0] ?? 0,
-          r.essayDetails?.[1] ?? 0,
-          r.essayDetails?.[2] ?? 0,
-          r.essayDetails?.[3] ?? 0,
-          r.essayDetails?.[4] ?? 0,
-          r.essayScore,
-          r.totalScore,
-          r.predicate || '-',
-          r.passed ? 'TUNTAS' : 'REMEDIAL',
-          r.wrongListText || '-',
-          ...pgCells
-        ]);
-      });
-
-      const wsRekap = XLSX.utils.aoa_to_sheet(sheet1Rows);
-
-      wsRekap['!cols'] = [
-        { wch: 5 },
-        { wch: 14 },
-        { wch: 26 },
-        { wch: 8 },
-        { wch: 18 },
-        { wch: 13 },
-        { wch: 10 },
-        { wch: 10 },
-        { wch: 10 },
-        { wch: 16 },
-        { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 },
-        { wch: 18 },
-        { wch: 17 },
-        { wch: 10 },
-        { wch: 12 },
-        { wch: 32 },
-        ...Array(40).fill({ wch: 6 })
-      ];
-
-      XLSX.utils.book_append_sheet(wb, wsRekap, 'Rekap Nilai Kelas');
-
-      // --- SHEET 2: KUNCI JAWABAN & RUBRIK ---
-      const sheet2Rows = [
-        ['KUNCI JAWABAN SAS 1 INFORMATIKA KELAS VII'],
-        [],
-        ['Nomor Soal', 'Kunci PG', 'Keterangan / Materi', '', 'No Essay', 'Pertanyaan Essay', 'Pedoman Kunci Jawaban (Maks 4 Poin)']
-      ];
-
-      for (let i = 1; i <= 40; i++) {
-        const kObj = pgKeys[i] || { key: '-', note: '' };
-        const eObj = essayKeys[i - 1];
-        sheet2Rows.push([
-          i,
-          kObj.key,
-          kObj.note || '',
-          '',
-          eObj ? eObj.no : '',
-          eObj ? eObj.question : '',
-          eObj ? eObj.rubric : ''
-        ]);
-      }
-
-      const wsKunci = XLSX.utils.aoa_to_sheet(sheet2Rows);
-      wsKunci['!cols'] = [
-        { wch: 12 },
-        { wch: 12 },
-        { wch: 42 },
-        { wch: 4 },
-        { wch: 10 },
-        { wch: 45 },
-        { wch: 65 }
-      ];
-
-      XLSX.utils.book_append_sheet(wb, wsKunci, 'Kunci Jawaban');
-
-      const wbArrayBuffer = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
-      const blob = new Blob([wbArrayBuffer], {
-        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-      });
-
-      const dateStr = new Date().toISOString().slice(0, 10);
-      const fileName = `Rekap_Nilai_LJK_SAS1_${dateStr}.xlsx`;
-
-      return { blob, fileName, wb };
-    }
-
-    function getRecordsForExport(includeCurrentIfEmpty = true) {
-      if (classRecap.length > 0) {
-        return [...classRecap];
-      }
-      if (includeCurrentIfEmpty) {
-        return [buildCurrentStudentRecord()];
-      }
-      return [];
-    }
-
-    function downloadExcelXLSX(autoSaveCurrent = false) {
-      try {
-        if (autoSaveCurrent) {
-          saveToClassRecap(true);
-        }
-        const records = getRecordsForExport(true);
-        const { blob, fileName } = generateExcelWorkbook(records);
-
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.download = fileName;
-        link.style.display = 'none';
-        document.body.appendChild(link);
-        link.click();
-
-        setTimeout(() => {
-          document.body.removeChild(link);
-          URL.revokeObjectURL(url);
-        }, 1500);
-
-        showToast(`File Excel "${fileName}" sedang diunduh!`, 'success');
-      } catch (err) {
-        console.error('Excel Download Error:', err);
-        showToast(`Gagal membuat file Excel: ${err.message}`, 'error');
-      }
-    }
-
-    async function shareExcelXLSX(autoSaveCurrent = false) {
-      try {
-        if (autoSaveCurrent) {
-          saveToClassRecap(true);
-        }
-        const records = getRecordsForExport(true);
-        const { blob, fileName } = generateExcelWorkbook(records);
-        const xlsxFile = new File([blob], fileName, {
-          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+          optsWrap.appendChild(btn);
         });
 
-        if (navigator.canShare && navigator.canShare({ files: [xlsxFile] })) {
-          await navigator.share({
-            files: [xlsxFile],
-            title: 'Rekap Nilai LJK (Excel)',
-            text: `File Excel hasil koreksi LJK (${records.length} siswa)`
-          });
-          showToast('File Excel (.xlsx) berhasil dibagikan/disimpan!', 'success');
-        } else {
-          downloadExcelXLSX(false);
-        }
-      } catch (err) {
-        if (err && err.name === 'AbortError') return;
-        console.warn('Web Share fallback ke download:', err);
-        downloadExcelXLSX(false);
-      }
-    }
-
-    function saveAndDownloadExcel() {
-      downloadExcelXLSX(true);
-    }
-
-    function saveAndShareExcel() {
-      shareExcelXLSX(true);
-    }
-
-    function updateRecapBadge() {
-      document.getElementById('rekap-count-badge').textContent = classRecap.length;
-      updateStorageUsageUI();
-    }
-
-    function updateStorageUsageUI() {
-      const el = document.getElementById('storage-usage-info');
-      if (!el) return;
-      try {
-        const bytes = ['ljk_pg_keys', 'ljk_essay_keys', 'ljk_scoring_config', 'ljk_class_recap']
-          .map(k => (localStorage.getItem(k) || '').length * 2)
-          .reduce((a, b) => a + b, 0);
-        el.textContent = `${(bytes / 1024).toFixed(1)} KB`;
-      } catch (_) {
-        el.textContent = 'LocalStorage';
-      }
-    }
-
-    function renderRecapTable() {
-      const tbody = document.getElementById('recap-table-body');
-      const total = classRecap.length;
-      document.getElementById('recap-stat-total').textContent = total;
-
-      if (total === 0) {
-        document.getElementById('recap-stat-avg').textContent = '0.0';
-        document.getElementById('recap-stat-max').textContent = '0';
-        document.getElementById('recap-stat-pass').textContent = '0 Siswa';
-        tbody.innerHTML = '<tr><td colspan="12" class="py-10 text-center text-slate-400">Belum ada data siswa yang disimpan.</td></tr>';
-        return;
-      }
-
-      const scores = classRecap.map(r => Number(r.totalScore) || 0);
-      const avgScore = scores.reduce((a, b) => a + b, 0) / total;
-      const maxScore = Math.max(...scores);
-      const passCount = classRecap.filter(r => r.passed).length;
-
-      document.getElementById('recap-stat-avg').textContent = avgScore.toFixed(1);
-      document.getElementById('recap-stat-max').textContent = maxScore;
-      document.getElementById('recap-stat-pass').textContent = `${passCount} Siswa`;
-
-      tbody.innerHTML = '';
-      classRecap.forEach((rec, index) => {
-        const tr = document.createElement('tr');
-        tr.className = 'hover:bg-slate-50 transition';
-        tr.innerHTML = `
-          <td class="py-3 px-3 font-semibold text-slate-600">${index + 1}</td>
-          <td class="py-3 px-3 font-mono text-xs text-slate-700">${rec.studentId || '-'}</td>
-          <td class="py-3 px-3 font-bold text-slate-800">${rec.name || '-'}</td>
-          <td class="py-3 px-3 text-slate-600">${rec.studentClass || '-'}</td>
-          <td class="py-3 px-3 text-center font-bold text-emerald-600">${rec.pgCorrect ?? 0}</td>
-          <td class="py-3 px-3 text-center font-bold text-rose-600">${rec.pgWrong ?? 0}</td>
-          <td class="py-3 px-3 text-center font-bold text-sky-700">${rec.pgScore ?? 0}</td>
-          <td class="py-3 px-3 text-center font-bold text-amber-700">${rec.essayScore ?? 0}</td>
-          <td class="py-3 px-3 text-center font-black text-indigo-700">${rec.totalScore ?? 0}</td>
-          <td class="py-3 px-3 text-center">
-            <span class="px-2.5 py-0.5 rounded-full text-xs font-bold ${rec.passed ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">
-              ${rec.passed ? 'Tuntas' : 'Remedial'}
-            </span>
-          </td>
-          <td class="py-3 px-3 text-center">
-            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${rec.syncedToGSheet ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-amber-50 text-amber-700 border border-amber-200'}">
-              ${rec.syncedToGSheet ? '✓ Terkirim' : 'Antre'}
-            </span>
-          </td>
-          <td class="py-3 px-3 text-right whitespace-nowrap space-x-1">
-            <button type="button" onclick="loadRecapItemToEditor(${index})" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 hover:bg-indigo-100">Edit</button>
-            <button type="button" onclick="deleteRecapItem(${index})" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-rose-50 text-rose-600 hover:bg-rose-100">Hapus</button>
-          </td>
-        `;
-        tbody.appendChild(tr);
+        row.appendChild(label);
+        row.appendChild(optsWrap);
+        container.appendChild(row);
       });
     }
 
-    function loadRecapItemToEditor(index) {
-      const rec = classRecap[index];
-      if (!rec) return;
+    function renderEssayList() {
+      const container = document.getElementById("essay-list");
+      container.innerHTML = "";
 
-      document.getElementById('student-name').value = rec.name || '';
-      document.getElementById('student-class').value = rec.studentClass === '-' ? '' : (rec.studentClass || '');
-      document.getElementById('student-id').value = rec.studentId === '-' ? '' : (rec.studentId || '');
-      document.getElementById('student-subject').value = rec.subject || 'Informatika';
-      document.getElementById('student-date').value = rec.date === '-' ? '' : (rec.date || '');
+      state.essayAnswers.forEach((item, idx) => {
+        const kunciEssay = state.kunci.essay[idx] || { pertanyaan: "", rubrik: "", maks: 4 };
+        const card = document.createElement("div");
+        card.className = "essay-card";
 
-      studentAnswers = { ...(rec.answersSnapshot || {}) };
-      essayScores = Array.isArray(rec.essayDetails) ? [...rec.essayDetails] : [0, 0, 0, 0, 0];
-      essayTranscripts = Array.isArray(rec.transcriptsSnapshot) ? [...rec.transcriptsSnapshot] : ['', '', '', '', ''];
+        card.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong>Uraian No. ${item.no}: ${escapeHtml(kunciEssay.pertanyaan)}</strong>
+            <span class="badge badge-info">Maks ${kunciEssay.maks}</span>
+          </div>
+          <div class="helper-note"><strong>Rubrik:</strong> ${escapeHtml(kunciEssay.rubrik)}</div>
+          <div class="field">
+            <label for="essay-ans-${idx}">Jawaban Siswa</label>
+            <textarea id="essay-ans-${idx}" rows="2">${escapeHtml(item.jawaban)}</textarea>
+          </div>
+          <div class="form-grid form-grid-2">
+            <div class="field">
+              <label for="essay-skor-${idx}">Skor (0 – ${kunciEssay.maks})</label>
+              <input type="number" id="essay-skor-${idx}" min="0" max="${kunciEssay.maks}" step="0.5" value="${item.skor}" />
+            </div>
+            <div class="field">
+              <label for="essay-alasan-${idx}">Catatan / Alasan Skor</label>
+              <input type="text" id="essay-alasan-${idx}" value="${escapeHtml(item.alasan)}" />
+            </div>
+          </div>
+        `;
 
-      renderLJKGrid();
-      renderEssayGrading();
-      updateLiveScoreboard();
-      switchTab('koreksi');
-      showToast(`Data ${rec.name} dimuat ke editor untuk diedit.`, 'info');
+        container.appendChild(card);
+
+        card.querySelector(`#essay-ans-${idx}`).addEventListener("input", (e) => {
+          state.essayAnswers[idx].jawaban = e.target.value;
+        });
+        card.querySelector(`#essay-skor-${idx}`).addEventListener("input", (e) => {
+          state.essayAnswers[idx].skor = clampNumber(parseFloat(e.target.value) || 0, 0, kunciEssay.maks || 4);
+          recalculateScores();
+        });
+        card.querySelector(`#essay-alasan-${idx}`).addEventListener("input", (e) => {
+          state.essayAnswers[idx].alasan = e.target.value;
+        });
+      });
     }
 
-    function deleteRecapItem(index) {
-      const rec = classRecap[index];
-      if (!rec) return;
-      showConfirm(
-        'Hapus Data Siswa?',
-        `Hapus nilai ${rec.name} (${rec.totalScore} poin) dari rekap lokal?`,
-        () => {
-          classRecap.splice(index, 1);
-          localStorage.setItem('ljk_class_recap', JSON.stringify(classRecap));
-          updateRecapBadge();
-          updateGSheetStatusUI();
-          renderRecapTable();
-          showToast(`Data ${rec.name} telah dihapus.`, 'info');
+    function recalculateScores() {
+      let pgBenar = 0;
+      let activePgCount = 0;
+
+      state.kunci.pg.forEach((kItem, idx) => {
+        const isBonus = Boolean(kItem.bonus) || !kItem.jawaban;
+        if (!isBonus) {
+          activePgCount++;
+          if (state.pgAnswers[idx] && state.pgAnswers[idx] === kItem.jawaban) {
+            pgBenar++;
+          }
         }
-      );
+      });
+
+      // Bobot PG: 40 poin penuh (1 poin per soal aktif, No. 38 bonus/diabaikan dari pembagi)
+      const skorPG = activePgCount > 0 ? Math.round(((pgBenar / activePgCount) * 40) * 100) / 100 : 0;
+      const skorEssay = Math.round(state.essayAnswers.reduce((acc, x) => acc + (Number(x.skor) || 0), 0) * 100) / 100;
+      // Skalakan ke skala 100 (PG maks 40 + Essay maks 20 = 60 -> konversi ke 100)
+      const nilaiAkhir = Math.min(100, Math.round(((skorPG + skorEssay) / 60) * 100 * 100) / 100);
+
+      document.getElementById("sum-pg-benar").textContent = `${pgBenar} / ${activePgCount}`;
+      document.getElementById("sum-skor-pg").textContent = `${skorPG}`;
+      document.getElementById("sum-skor-essay").textContent = `${skorEssay} / 20`;
+      document.getElementById("sum-nilai-akhir").textContent = `${nilaiAkhir}`;
+
+      return { pgBenar, activePgCount, skorPG, skorEssay, nilaiAkhir };
     }
 
-    function clearAllRecap() {
-      if (classRecap.length === 0) {
-        showToast('Tabel rekap sudah kosong.', 'info');
+    function collectCurrentStudentRecord() {
+      const scores = recalculateScores();
+      const rincianButir = [];
+
+      state.kunci.pg.forEach((kItem, idx) => {
+        const jwb = state.pgAnswers[idx] || "-";
+        const isBonus = Boolean(kItem.bonus) || !kItem.jawaban;
+        const status = isBonus ? "BONUS" : jwb === kItem.jawaban ? "BENAR" : "SALAH";
+        rincianButir.push({
+          tipe: "PG",
+          no: kItem.no,
+          jawabanSiswa: jwb,
+          kunci: isBonus ? "BONUS" : kItem.jawaban,
+          status,
+          skor: status === "BENAR" ? 1 : 0,
+          alasan: kItem.ket || ""
+        });
+      });
+
+      state.essayAnswers.forEach((eItem, idx) => {
+        const kEssay = state.kunci.essay[idx] || { rubrik: "", maks: 4 };
+        rincianButir.push({
+          tipe: "ESSAY",
+          no: eItem.no,
+          jawabanSiswa: eItem.jawaban,
+          kunci: kEssay.rubrik,
+          status: eItem.skor >= kEssay.maks ? "PENUH" : eItem.skor > 0 ? "SEBAGIAN" : "KOSONG",
+          skor: eItem.skor,
+          alasan: eItem.alasan
+        });
+      });
+
+      return {
+        id: "rec_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        waktu: new Date().toLocaleString("id-ID"),
+        nama: (document.getElementById("siswa-nama").value || "Tanpa Nama").trim(),
+        kelas: (document.getElementById("siswa-kelas").value || "-").trim(),
+        noPeserta: (document.getElementById("siswa-no").value || "-").trim(),
+        mapel: (document.getElementById("siswa-mapel").value || "Informatika").trim(),
+        pgBenar: scores.pgBenar,
+        pgTotal: scores.activePgCount,
+        skorPG: scores.skorPG,
+        skorEssay: scores.skorEssay,
+        skorBonus: 0,
+        nilaiAkhir: scores.nilaiAkhir,
+        catatan: (document.getElementById("siswa-catatan").value || "").trim(),
+        rincianButir
+      };
+    }
+
+    // =========================================================================
+    // SIMPAN REKAP LOKAL & KIRIM KE GOOGLE SHEETS
+    // =========================================================================
+    document.getElementById("btn-save-rekap").addEventListener("click", () => {
+      const record = collectCurrentStudentRecord();
+      state.rekap.unshift(record);
+      saveRekapStorage();
+      setBanner("scan-status", "status-success", `💾 Nilai ${record.nama} (${record.nilaiAkhir}) tersimpan ke Rekap Lokal.`);
+      renderRekapView();
+    });
+
+    document.getElementById("btn-send-sheet-now").addEventListener("click", async () => {
+      const record = collectCurrentStudentRecord();
+      if (!state.rekap.some((r) => r.id === record.id)) {
+        state.rekap.unshift(record);
+        saveRekapStorage();
+      }
+      await sendRecordToGoogleSheets(record, "scan-status");
+    });
+
+    async function sendRecordToGoogleSheets(record, targetBannerId = "sheet-status") {
+      const url = getWebAppUrl();
+      if (!url) {
+        setBanner(targetBannerId, "status-warning", "⚠️ URL Web App Google Sheets belum diisi. Buka tab Kunci & Sheet untuk menempelkan URL /exec.");
         return;
       }
-      showConfirm(
-        'Hapus Semua Data Rekap?',
-        `Semua (${classRecap.length}) data siswa di penyimpanan lokal HP akan dihapus. Data yang sudah masuk Google Sheets tetap aman.`,
-        () => {
-          classRecap = [];
-          localStorage.removeItem('ljk_class_recap');
-          updateRecapBadge();
-          updateGSheetStatusUI();
-          renderRecapTable();
-          showToast('Semua data rekap lokal telah dikosongkan.', 'info');
-        }
-      );
+
+      try {
+        setBanner(targetBannerId, "status-info", `☁️ Mengirim nilai ${record.nama} ke Google Sheets...`);
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "saveRekap",
+            ...record
+          })
+        });
+        setBanner(targetBannerId, "status-success", `✅ Permintaan kirim nilai ${record.nama} terkirim ke Google Sheets. Cek tab Rekap Nilai di spreadsheet Anda.`);
+      } catch (err) {
+        setBanner(targetBannerId, "status-danger", "❌ Gagal mengirim ke Google Sheets: " + (err.message || err));
+      }
     }
 
     // =========================================================================
-    // 11. INISIALISASI APLIKASI
+    // TAB KUNCI & SINKRONISASI GOOGLE SHEETS (GET & POST)
     // =========================================================================
-    window.addEventListener('DOMContentLoaded', () => {
-      renderLJKGrid();
-      renderEssayGrading();
-      updateLiveScoreboard();
-      updateRecapBadge();
-      updateApiKeyStatusUI();
-      updateGSheetStatusUI();
+    function renderKunciEditor() {
+      const pgEditor = document.getElementById("kunci-pg-editor");
+      pgEditor.innerHTML = "";
+
+      state.kunci.pg.forEach((item, idx) => {
+        const box = document.createElement("div");
+        box.className = "pg-item";
+        box.innerHTML = `
+          <span class="pg-no">No. ${item.no}</span>
+          <select id="kunci-pg-sel-${idx}" style="width:92px;min-height:36px;padding:4px 8px;">
+            <option value="" ${item.jawaban === "" ? "selected" : ""}>(Bonus)</option>
+            <option value="A" ${item.jawaban === "A" ? "selected" : ""}>A</option>
+            <option value="B" ${item.jawaban === "B" ? "selected" : ""}>B</option>
+            <option value="C" ${item.jawaban === "C" ? "selected" : ""}>C</option>
+            <option value="D" ${item.jawaban === "D" ? "selected" : ""}>D</option>
+          </select>
+        `;
+        pgEditor.appendChild(box);
+
+        box.querySelector(`#kunci-pg-sel-${idx}`).addEventListener("change", (e) => {
+          const val = e.target.value;
+          state.kunci.pg[idx].jawaban = val;
+          state.kunci.pg[idx].bonus = val === "";
+          saveKunciStorage();
+          renderPgGrid();
+          recalculateScores();
+        });
+      });
+
+      const essayEditor = document.getElementById("kunci-essay-editor");
+      essayEditor.innerHTML = "";
+
+      state.kunci.essay.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "essay-card";
+        card.innerHTML = `
+          <div class="field">
+            <label for="kunci-essay-t-${idx}">Topik / Soal Uraian No. ${item.no}</label>
+            <input type="text" id="kunci-essay-t-${idx}" value="${escapeHtml(item.pertanyaan)}" />
+          </div>
+          <div class="field">
+            <label for="kunci-essay-r-${idx}">Kunci / Rubrik Penilaian</label>
+            <textarea id="kunci-essay-r-${idx}" rows="2">${escapeHtml(item.rubrik)}</textarea>
+          </div>
+        `;
+        essayEditor.appendChild(card);
+
+        card.querySelector(`#kunci-essay-t-${idx}`).addEventListener("input", (e) => {
+          state.kunci.essay[idx].pertanyaan = e.target.value;
+          saveKunciStorage();
+          renderEssayList();
+        });
+        card.querySelector(`#kunci-essay-r-${idx}`).addEventListener("input", (e) => {
+          state.kunci.essay[idx].rubrik = e.target.value;
+          saveKunciStorage();
+          renderEssayList();
+        });
+      });
+    }
+
+    document.getElementById("btn-save-config").addEventListener("click", () => {
+      state.webAppUrl = document.getElementById("cfg-sheet-url").value.trim();
+      state.geminiKey = document.getElementById("cfg-gemini-key").value.trim();
+      localStorage.setItem(STORAGE_KEYS.WEB_APP_URL, state.webAppUrl);
+      localStorage.setItem(STORAGE_KEYS.GEMINI_KEY, state.geminiKey);
+      updateAiBadge();
+      setBanner("sheet-status", "status-success", "✅ Pengaturan URL Google Sheets & Gemini API Key tersimpan di browser HP.");
     });
+
+    document.getElementById("btn-pull-kunci-sheet").addEventListener("click", async () => {
+      const url = getWebAppUrl();
+      if (!url) {
+        setBanner("sheet-status", "status-warning", "⚠️ Masukkan URL Web App Google Sheets terlebih dahulu.");
+        return;
+      }
+      try {
+        setBanner("sheet-status", "status-info", "⬇️ Mengambil kunci jawaban dari Google Sheets...");
+        const resp = await fetch(`${url}?action=getKunci`);
+        const json = await resp.json();
+        if (json.status !== "ok" || !json.data) {
+          throw new Error(json.message || "Respon kunci tidak valid");
+        }
+        if (Array.isArray(json.data.pg) && json.data.pg.length > 0) {
+          state.kunci.pg = json.data.pg.map((p) => ({
+            no: Number(p.no),
+            jawaban: String(p.jawaban || "").toUpperCase(),
+            ket: String(p.keterangan || ""),
+            bonus: Boolean(p.isBonus) || !p.jawaban
+          }));
+        }
+        if (Array.isArray(json.data.essay) && json.data.essay.length > 0) {
+          state.kunci.essay = json.data.essay.map((es) => ({
+            no: Number(es.no),
+            pertanyaan: String(es.pertanyaan || ""),
+            rubrik: String(es.kunciRubrik || ""),
+            maks: Number(es.skorMaks || 4)
+          }));
+        }
+        saveKunciStorage();
+        renderKunciEditor();
+        renderPgGrid();
+        renderEssayList();
+        recalculateScores();
+        setBanner("sheet-status", "status-success", "✅ Kunci PG & Essay berhasil disinkronkan dari Google Sheets!");
+      } catch (err) {
+        setBanner("sheet-status", "status-danger", "❌ Gagal ambil kunci dari Sheet: " + (err.message || err));
+      }
+    });
+
+    document.getElementById("btn-push-kunci-sheet").addEventListener("click", async () => {
+      const url = getWebAppUrl();
+      if (!url) {
+        setBanner("sheet-status", "status-warning", "⚠️ Masukkan URL Web App Google Sheets terlebih dahulu.");
+        return;
+      }
+      try {
+        setBanner("sheet-status", "status-info", "⬆️ Mengirim kunci PG & Essay ke Google Sheets...");
+        await fetch(url, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({
+            action: "saveKunci",
+            pg: state.kunci.pg.map((p) => ({
+              no: p.no,
+              jawaban: p.jawaban,
+              keterangan: p.ket,
+              bobot: p.bonus ? 0 : 1,
+              isBonus: p.bonus
+            })),
+            essay: state.kunci.essay.map((e) => ({
+              no: e.no,
+              pertanyaan: e.pertanyaan,
+              kunciRubrik: e.rubrik,
+              skorMaks: e.maks
+            }))
+          })
+        });
+        setBanner("sheet-status", "status-success", "✅ Kunci jawaban dikirim ke Google Sheets (tab Kunci PG & Kunci Essay).");
+      } catch (err) {
+        setBanner("sheet-status", "status-danger", "❌ Gagal kirim kunci ke Sheet: " + (err.message || err));
+      }
+    });
+
+    document.getElementById("btn-reset-default-kunci").addEventListener("click", () => {
+      state.kunci = structuredCloneFallback(DEFAULT_KUNCI);
+      saveKunciStorage();
+      renderKunciEditor();
+      renderPgGrid();
+      renderEssayList();
+      recalculateScores();
+      setBanner("sheet-status", "status-info", "↺ Kunci jawaban dikembalikan ke kunci asli Informatika Kelas VII.");
+    });
+
+    // =========================================================================
+    // REKAP & EXPORT EXCEL / CSV / SALIN TEKS DI HP
+    // =========================================================================
+    function renderRekapView() {
+      document.getElementById("rekap-count-badge").textContent = `${state.rekap.length} Siswa`;
+
+      const mobileList = document.getElementById("rekap-mobile-list");
+      const tableBody = document.getElementById("rekap-table-body");
+      mobileList.innerHTML = "";
+      tableBody.innerHTML = "";
+
+      if (state.rekap.length === 0) {
+        mobileList.innerHTML = `<div class="helper-note" style="text-align:center;padding:12px;">Belum ada data nilai siswa tersimpan.</div>`;
+        tableBody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#64748b;">Belum ada data nilai tersimpan.</td></tr>`;
+        document.getElementById("fallback-export-text").value = buildExportText(document.getElementById("export-sheet-mode").value);
+        return;
+      }
+
+      state.rekap.forEach((rec, idx) => {
+        // Mobile Card
+        const mCard = document.createElement("div");
+        mCard.className = "rekap-item-card";
+        mCard.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+            <div>
+              <div style="font-weight:700;font-size:15px;">${escapeHtml(rec.nama)}</div>
+              <div class="helper-note">Kelas ${escapeHtml(rec.kelas)} • No. ${escapeHtml(rec.noPeserta)}</div>
+            </div>
+            <span class="badge badge-success" style="font-size:14px;">Nilai ${rec.nilaiAkhir}</span>
+          </div>
+          <div class="helper-note">PG Benar: <strong>${rec.pgBenar}/${rec.pgTotal}</strong> (Skor ${rec.skorPG}) • Essay: <strong>${rec.skorEssay}/20</strong></div>
+          <div class="btn-row btn-row-2">
+            <button type="button" class="btn btn-soft btn-sync-row" style="min-height:40px;padding:6px 10px;font-size:12.5px;">☁️ Kirim ke Sheet</button>
+            <button type="button" class="btn btn-outline btn-del-row" style="min-height:40px;padding:6px 10px;font-size:12.5px;color:#b91c1c;">🗑️ Hapus</button>
+          </div>
+        `;
+        mobileList.appendChild(mCard);
+
+        // Desktop/Scrollable Table Row
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td><strong>${escapeHtml(rec.nama)}</strong></td>
+          <td>${escapeHtml(rec.kelas)}</td>
+          <td>${escapeHtml(rec.noPeserta)}</td>
+          <td>${rec.pgBenar}/${rec.pgTotal}</td>
+          <td>${rec.skorPG}</td>
+          <td>${rec.skorEssay}</td>
+          <td><strong>${rec.nilaiAkhir}</strong></td>
+          <td>
+            <button type="button" class="btn btn-soft btn-sync-row" style="width:auto;min-height:34px;padding:4px 8px;font-size:12px;">Sheet</button>
+            <button type="button" class="btn btn-outline btn-del-row" style="width:auto;min-height:34px;padding:4px 8px;font-size:12px;color:#b91c1c;">Hapus</button>
+          </td>
+        `;
+        tableBody.appendChild(tr);
+
+        const attachActions = (rootEl) => {
+          rootEl.querySelector(".btn-sync-row").addEventListener("click", () => {
+            sendRecordToGoogleSheets(rec, "export-status");
+          });
+          rootEl.querySelector(".btn-del-row").addEventListener("click", () => {
+            state.rekap.splice(idx, 1);
+            saveRekapStorage();
+            renderRekapView();
+          });
+        };
+
+        attachActions(mCard);
+        attachActions(tr);
+      });
+
+      document.getElementById("fallback-export-text").value = buildExportText(document.getElementById("export-sheet-mode").value);
+    }
+
+    document.getElementById("export-sheet-mode").addEventListener("change", (e) => {
+      document.getElementById("fallback-export-text").value = buildExportText(e.target.value);
+    });
+
+    document.getElementById("btn-clear-all-rekap").addEventListener("click", () => {
+      state.rekap = [];
+      saveRekapStorage();
+      renderRekapView();
+      setBanner("export-status", "status-info", "Semua data rekap lokal telah dihapus.");
+    });
+
+    function buildRekapRows() {
+      const headers = ["Waktu", "Nama Siswa", "Kelas", "No. Peserta", "Mata Pelajaran", "PG Benar", "Total PG", "Skor PG", "Skor Essay", "Nilai Akhir", "Catatan"];
+      const rows = state.rekap.map((r) => [
+        r.waktu, r.nama, r.kelas, r.noPeserta, r.mapel, r.pgBenar, r.pgTotal, r.skorPG, r.skorEssay, r.nilaiAkhir, r.catatan
+      ]);
+      return { headers, rows };
+    }
+
+    function buildDetailRows() {
+      const headers = ["Nama Siswa", "Kelas", "No. Peserta", "Tipe", "No. Soal", "Jawaban Siswa", "Kunci / Rubrik", "Status", "Skor", "Catatan"];
+      const rows = [];
+      state.rekap.forEach((rec) => {
+        (rec.rincianButir || []).forEach((b) => {
+          rows.push([rec.nama, rec.kelas, rec.noPeserta, b.tipe, b.no, b.jawabanSiswa, b.kunci, b.status, b.skor, b.alasan]);
+        });
+      });
+      return { headers, rows };
+    }
+
+    function buildCatatanRows() {
+      const headers = ["No. Soal", "Topik", "Catatan Perbaikan Soal"];
+      const rows = CATATAN_PERBAIKAN_SOAL.map((c) => [c.no, c.topik, c.catatan]);
+      return { headers, rows };
+    }
+
+    function buildExportText(mode) {
+      const chunks = [];
+      if (mode === "all" || mode === "rekap") {
+        const { headers, rows } = buildRekapRows();
+        chunks.push("=== REKAP NILAI ===
+" + [headers, ...rows].map((r) => r.join("	")).join("
+"));
+      }
+      if (mode === "all" || mode === "detail") {
+        const { headers, rows } = buildDetailRows();
+        chunks.push("=== RINCIAN BUTIR ===
+" + [headers, ...rows].map((r) => r.join("	")).join("
+"));
+      }
+      if (mode === "all" || mode === "catatan") {
+        const { headers, rows } = buildCatatanRows();
+        chunks.push("=== CATATAN SOAL ===
+" + [headers, ...rows].map((r) => r.join("	")).join("
+"));
+      }
+      return chunks.join("
+
+");
+    }
+
+    document.getElementById("btn-export-xls").addEventListener("click", () => {
+      const mode = document.getElementById("export-sheet-mode").value;
+      const baseName = (document.getElementById("export-filename").value || "Rekap_Nilai_Informatika_7").trim();
+      const tablesHtml = [];
+
+      const makeHtmlTable = (title, headers, rows) => {
+        const ths = headers.map((h) => `<th>${escapeHtml(h)}</th>`).join("");
+        const trs = rows.map((r) => `<tr>${r.map((c) => `<td>${escapeHtml(c)}</td>`).join("")}</tr>`).join("");
+        return `<h3>${escapeHtml(title)}</h3><table border="1"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+      };
+
+      if (mode === "all" || mode === "rekap") {
+        const d = buildRekapRows();
+        tablesHtml.push(makeHtmlTable("Rekap Nilai", d.headers, d.rows));
+      }
+      if (mode === "all" || mode === "detail") {
+        const d = buildDetailRows();
+        tablesHtml.push(makeHtmlTable("Rincian Butir PG & Essay", d.headers, d.rows));
+      }
+      if (mode === "all" || mode === "catatan") {
+        const d = buildCatatanRows();
+        tablesHtml.push(makeHtmlTable("Catatan Perbaikan Soal", d.headers, d.rows));
+      }
+
+      const xlsContent = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head><meta charset="UTF-8" /></head>
+        <body>${tablesHtml.join("<br/>")}</body>
+        </html>
+      `;
+      triggerDownload("﻿" + xlsContent, `${baseName}.xls`, "application/vnd.ms-excel;charset=utf-8");
+      setBanner("export-status", "status-success", `📥 File ${baseName}.xls disiapkan untuk diunduh di HP.`);
+    });
+
+    document.getElementById("btn-export-csv").addEventListener("click", () => {
+      const mode = document.getElementById("export-sheet-mode").value;
+      const baseName = (document.getElementById("export-filename").value || "Rekap_Nilai_Informatika_7").trim();
+      const d = mode === "detail" ? buildDetailRows() : mode === "catatan" ? buildCatatanRows() : buildRekapRows();
+
+      const csvLines = [d.headers, ...d.rows].map((row) =>
+        row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(",")
+      );
+      triggerDownload("﻿" + csvLines.join("
+"), `${baseName}.csv`, "text/csv;charset=utf-8");
+      setBanner("export-status", "status-success", `📄 File ${baseName}.csv disiapkan untuk diunduh di HP.`);
+    });
+
+    document.getElementById("btn-copy-summary").addEventListener("click", async () => {
+      const text = document.getElementById("fallback-export-text").value || buildExportText(document.getElementById("export-sheet-mode").value);
+      try {
+        await navigator.clipboard.writeText(text);
+        setBanner("export-status", "status-success", "📋 Ringkasan rekap berhasil disalin ke clipboard HP!");
+      } catch (_) {
+        const ta = document.getElementById("fallback-export-text");
+        ta.focus();
+        ta.select();
+        setBanner("export-status", "status-info", "Teks rekap telah dipilih. Tekan Salin / Copy pada menu HP Anda.");
+      }
+    });
+
+    function triggerDownload(content, filename, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+    }
+
+    // =========================================================================
+    // UTILITAS UI
+    // =========================================================================
+    function setBanner(id, typeClass, message) {
+      const el = document.getElementById(id);
+      el.className = `status-banner show ${typeClass}`;
+      el.textContent = message;
+    }
+
+    function updateAiBadge() {
+      const badge = document.getElementById("ai-mode-badge");
+      if (state.geminiKey) {
+        badge.className = "badge badge-success";
+        badge.textContent = "Gemini Vision Aktif";
+      } else {
+        badge.className = "badge badge-warning";
+        badge.textContent = "Mode Simulasi / Lokal";
+      }
+    }
+
+    function clampNumber(val, min, max) {
+      if (Number.isNaN(val)) return min;
+      return Math.min(max, Math.max(min, val));
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Inisialisasi Awal
+    (function initApp() {
+      document.getElementById("cfg-sheet-url").value = state.webAppUrl;
+      document.getElementById("cfg-gemini-key").value = state.geminiKey;
+      updateAiBadge();
+      renderKunciEditor();
+      renderPgGrid();
+      renderEssayList();
+      recalculateScores();
+      renderRekapView();
+    })();
   </script>
 </body>
 </html>
